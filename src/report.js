@@ -92,7 +92,7 @@
   function ofin(o, P) {
     const f = F(), q = o.qty || (o.items || []).reduce((a, i) => a + (+i.qty || 0), 0) || 1;
     const net = (+o.sub || 0) + (+o.ship_chg || 0), ref = isRef(o);
-    const fees = (ref ? 0 : f.fee_tx * net) + f.fee_pay_pct * (+o.total || 0) + (+f.fee_pay_fix) + f.fee_listing * q;
+    const fees = window.isAmz && window.isAmz(o) ? (ref ? 0 : window.amzFee(o, f, net)) : (ref ? 0 : f.fee_tx * net) + f.fee_pay_pct * (+o.total || 0) + (+f.fee_pay_fix) + f.fee_listing * q;
     const cogs = (o.items || []).reduce((a, i) => a + unitCost(i.sku, P) * (+i.qty || 0), 0);
     const rev = ref ? 0 : net, sh = shipCost(q);
     return { q, rev, ref, fees, cogs, sh, profit: rev - fees - cogs - sh };
@@ -181,7 +181,7 @@
         ${card(L('Ciro', 'Revenue', '营收'), usd(rev))}
         ${card(L('Sipariş / ürün', 'Orders / items', '订单 / 件数'), `${live.length} / ${live.reduce((s, x) => s + x.f.q, 0)}`)}
         ${card(L('Reklam', 'Ad spend', '广告'), usd(adS) + (adR && adS ? ` · ROAS ${(adR / adS).toFixed(2)}` : ''))}
-        ${card(L('Etsy kesintisi', 'Etsy fees', 'Etsy 费用'), usd(S(dayO, 'fees')))}
+        ${card(L('Etsy + Amazon kesintisi', 'Etsy + Amazon fees', 'Etsy + Amazon 费用'), usd(S(dayO, 'fees')))}
         ${card(L('Ürün + kargo maliyeti', 'Product + shipping', '产品 + 运费'), usd(S(dayO, 'cogs') + S(dayO, 'sh')))}
       </div>
       </section>

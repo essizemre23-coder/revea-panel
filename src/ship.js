@@ -59,6 +59,7 @@
   try { lastCarrier = localStorage.getItem('reveaCarrier') || 'YunExpress'; } catch (_) {}
   const openForms = new Map(); // sipariş no -> { code, carrier, other }
 
+  const AMZ = (id) => /^\d{3}-\d{7}-\d{7}$/.test(String(id));
   function formHtml(id) {
     const s = openForms.get(id) || {};
     const car = s.carrier || lastCarrier;
@@ -66,8 +67,8 @@
     return `<form class="shipF" data-id="${esc(id)}">
       <input name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="${esc(L('Takip numarası', 'Tracking number', '追踪号'))}" value="${esc(s.code || '')}" required>
       <div class="row"><select name="carrier">${opts}</select><input name="other" placeholder="${esc(L('Kargo firması', 'Carrier name', '快递公司'))}" value="${esc(s.other || '')}" ${car === '__other' ? '' : 'hidden'}></div>
-      <button class="go" type="submit">${esc(L("Etsy'ye gönder", 'Send to Etsy', '发送到 Etsy'))}</button>
-      <small>${esc(L("Sipariş Etsy'de \"kargolandı\" olur ve müşteriye Etsy'den kargo e-postası gider.", 'The order is marked as shipped on Etsy and the buyer gets Etsy\'s shipping email.', '订单将在 Etsy 标记为已发货，买家会收到 Etsy 的发货邮件。'))}</small>
+      <button class="go" type="submit">${esc(AMZ(id) ? L("Amazon'a gönder", 'Send to Amazon', '发送到 Amazon') : L("Etsy'ye gönder", 'Send to Etsy', '发送到 Etsy'))}</button>
+      <small>${esc(AMZ(id) ? L("Sipariş Amazon'da \"kargolandı\" olur ve müşteriye Amazon'dan kargo bilgisi gider. Amazon'un onayı birkaç dakika sürebilir.", "The order is marked as shipped on Amazon and the buyer gets Amazon's shipping update. Amazon may take a few minutes to confirm.", '订单将在 Amazon 标记为已发货。确认可能需要几分钟。') : L("Sipariş Etsy'de \"kargolandı\" olur ve müşteriye Etsy'den kargo e-postası gider.", 'The order is marked as shipped on Etsy and the buyer gets Etsy\'s shipping email.', '订单将在 Etsy 标记为已发货，买家会收到 Etsy 的发货邮件。'))}</small>
       <div class="msg" role="status"></div></form>`;
   }
 
@@ -76,7 +77,7 @@
     for (const row of list.querySelectorAll('.or.s-prep, .or.s-late')) {
       const a = row.querySelector('.oid a'); const trk = row.querySelector('.trk');
       if (!a || !trk || trk.querySelector('.shipBtn, .shipF')) continue;
-      const id = (a.textContent.match(/\d{6,}/) || [])[0]; if (!id) continue;
+      const id = (a.textContent.match(/\d{3}-\d{7}-\d{7}/) || a.textContent.match(/\d{6,}/) || [])[0]; if (!id) continue;
       if (openForms.has(id)) { trk.insertAdjacentHTML('beforeend', formHtml(id)); continue; }
       const b = document.createElement('button');
       b.type = 'button'; b.className = 'shipBtn'; b.dataset.id = id;
@@ -116,13 +117,15 @@
       if (!carrier) { msg.classList.add('err'); msg.textContent = L('Kargo firmasını yaz.', 'Enter the carrier.', '请输入快递公司。'); return; }
       const btn = f.querySelector('.go'); btn.disabled = true; msg.textContent = L('Gönderiliyor…', 'Sending…', '发送中…');
       try {
-        const { data, error } = await sb.functions.invoke('ship', { body: { receipt_id: id, tracking_code: code, carrier } });
+        const { data, error } = AMZ(id)
+          ? await sb.functions.invoke('amazon-sync', { body: { mode: 'ship', order_id: id, tracking: code, carrier } })
+          : await sb.functions.invoke('ship', { body: { receipt_id: id, tracking_code: code, carrier } });
         let body = data;
         if (error && error.context && typeof error.context.json === 'function') { try { body = await error.context.json(); } catch (_) {} }
         if (body && body.ok) {
           try { if (f.carrier.value !== '__other') localStorage.setItem('reveaCarrier', f.carrier.value); } catch (_) {}
           openForms.delete(id);
-          msg.classList.add('ok'); msg.textContent = '✓ ' + L("Etsy'ye gönderildi. Sipariş kargolandı olarak işaretlendi.", 'Sent to Etsy. The order is marked as shipped.', '已发送到 Etsy，订单已标记为已发货。');
+          msg.classList.add('ok'); msg.textContent = '✓ ' + (AMZ(id) ? L("Amazon'a gönderildi. Amazon birkaç dakika içinde siparişi kargolandı olarak işaretler.", 'Sent to Amazon. Amazon will mark the order as shipped within a few minutes.', '已发送到 Amazon，几分钟内将标记为已发货。') : L("Etsy'ye gönderildi. Sipariş kargolandı olarak işaretlendi.", 'Sent to Etsy. The order is marked as shipped.', '已发送到 Etsy，订单已标记为已发货。'));
           return;
         }
         const err = body && body.error;

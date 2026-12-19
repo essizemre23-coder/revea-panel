@@ -240,7 +240,7 @@
     const f = F();
     const q = o.qty || (o.items || []).reduce((a, i) => a + (+i.qty || 0), 0) || 1;
     const net = (+o.sub || 0) + (+o.ship_chg || 0), ref = isRef(o);
-    const fees = (ref ? 0 : f.fee_tx * net) + f.fee_pay_pct * (+o.total || 0) + (+f.fee_pay_fix) + f.fee_listing * q;
+    const fees = window.isAmz && window.isAmz(o) ? (ref ? 0 : window.amzFee(o, f, net)) : (ref ? 0 : f.fee_tx * net) + f.fee_pay_pct * (+o.total || 0) + (+f.fee_pay_fix) + f.fee_listing * q;
     const cogs = (o.items || []).reduce((a, i) => a + unitCost(i.sku, P) * (+i.qty || 0), 0);
     const rev = ref ? 0 : net;
     return { q, rev, ref, profit: rev - fees - cogs - shipCost(q), date: dkey(new Date(o.created * 1000)) };
@@ -288,7 +288,7 @@
     const warnRe = /Gümrük bilgi istiyor|Sorun var|Teslim edilemedi|Teslim noktasında bekliyor/;
     const issues = fo.filter((x) => x.s === 'ship' && (x.o.tracking || []).some((t) => warnRe.test(t.status || ''))).length;
     const now = Date.now() / 1000;
-    const slow = fo.filter((x) => x.s === 'ship' && x.o.shipped_at && now - x.o.shipped_at > 20 * 86400).length;
+    const slow = fo.filter((x) => x.s === 'ship' && x.o.shipped_at && now - x.o.shipped_at > 20 * 86400 && !(window.isAmz && window.isAmz(x.o) && !(x.o.tracking || []).length)).length;
     const low = products.filter((p) => (+p.stock || 0) <= 2);
     const todo = [
       { n: late, cls: late ? 'r' : 'ok', t: L('Gönderim günü geçen sipariş', 'Orders past ship-by date', '已过发货日的订单'), s: L('Hemen kargola', 'Ship right away', '请尽快发货'), h: '#siparisler' },
