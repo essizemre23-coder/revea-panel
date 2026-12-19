@@ -240,7 +240,7 @@
     const f = F();
     const q = o.qty || (o.items || []).reduce((a, i) => a + (+i.qty || 0), 0) || 1;
     const net = (+o.sub || 0) + (+o.ship_chg || 0), ref = isRef(o);
-    const fees = window.isAmz && window.isAmz(o) ? (ref ? 0 : window.amzFee(o, f, net)) : (ref ? 0 : f.fee_tx * net) + f.fee_pay_pct * (+o.total || 0) + (+f.fee_pay_fix) + f.fee_listing * q;
+    const fees = window.isMkt && window.isMkt(o) ? (ref ? 0 : window.amzFee(o, f, net)) : (ref ? 0 : f.fee_tx * net) + f.fee_pay_pct * (+o.total || 0) + (+f.fee_pay_fix) + f.fee_listing * q;
     const cogs = (o.items || []).reduce((a, i) => a + unitCost(i.sku, P) * (+i.qty || 0), 0);
     const rev = ref ? 0 : net;
     return { q, rev, ref, profit: rev - fees - cogs - shipCost(q), date: dkey(new Date(o.created * 1000)) };

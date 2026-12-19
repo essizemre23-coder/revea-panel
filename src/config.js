@@ -7,6 +7,7 @@ window.REVEA_CONFIG = {
 // Amazon kesintisi: Amazon'un bildirdiği gerçek tutar varsa o, yoksa tahmini komisyon
 // (cüzdan %15, kemer/çakmaklı kemer %17; ürün + kargo ücreti üzerinden, ürün başı en az 0,30$).
 window.amzFee = function (o, f, net) {
+  if (o && o.channel === 'shopify') return o.shp_fees != null ? +o.shp_fees || 0 : (/cancel/i.test(o.status || '') ? 0 : 0.029 * (+net || 0) + 0.30);
   if (o && o.amz_fees != null && o.amz_fees !== '') return +o.amz_fees || 0;
   if (/cancel/i.test((o && o.status) || '')) return 0;
   const its = (o && o.items) || [];
@@ -17,3 +18,6 @@ window.amzFee = function (o, f, net) {
   return Math.max(0.30 * q, rate * (+net || 0));
 };
 window.isAmz = (o) => !!o && (o.channel === 'amazon' || /^\d{3}-\d{7}-\d{7}$/.test(String(o.receipt_id || '')));
+window.isShp = (o) => !!o && o.channel === 'shopify';
+window.isMkt = (o) => window.isAmz(o) || window.isShp(o);
+window.chOf = (o) => (window.isAmz(o) ? 'amazon' : window.isShp(o) ? 'craksi' : 'etsy');
