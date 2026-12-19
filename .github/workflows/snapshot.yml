@@ -1,0 +1,26 @@
+name: snapshot-live
+on:
+  push:
+    branches: [snapshot]
+permissions:
+  contents: write
+jobs:
+  snap:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch live panel files
+        run: |
+          mkdir -p src
+          for f in index.html home.js report.js ship.js tasks.js db.js config.js auth.js sw.js manifest.webmanifest icon.svg vercel.json; do
+            curl -fsSL "https://revea-panel.vercel.app/$f" -o "src/$f" || echo "skip $f"
+          done
+          ls -la src
+      - name: Commit to main
+        run: |
+          git config user.name "revea-bot"; git config user.email "bot@revea.local"
+          git checkout --orphan main
+          git rm -r -q --cached . || true
+          git add src
+          git commit -m "Canlı panel dosyaları"
+          git push -f origin main
