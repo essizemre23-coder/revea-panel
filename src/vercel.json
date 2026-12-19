@@ -1,0 +1,37 @@
+{
+  "trailingSlash": true,
+  "rewrites": [
+    {
+      "source": "/k/:key/:file(config\\.js|db\\.js|auth\\.js|home\\.js|ship\\.js|report\\.js|tasks\\.js|sw\\.js|icon\\.svg|manifest\\.webmanifest)",
+      "destination": "/:file"
+    },
+    {
+      "source": "/k/:key/",
+      "destination": "/index.html"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/sw.js",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        }
+      ]
+    },
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "same-origin"
+        }
+      ]
+    }
+  ]
+}
