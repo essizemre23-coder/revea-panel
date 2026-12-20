@@ -491,7 +491,7 @@ let orders=[],ofilt='all',oq='',och='all';
 const DAY=86400;
 const dstr=s=>s?new Date(s*1000).toLocaleDateString(LOC(),{day:'2-digit',month:'short'}):'–';
 function stage(o){
-  if(/refund|cancel/i.test(o.status||'')||o.refunded)return['ref','İade / iptal'];
+  if(/refund|cancel/i.test(o.status||'')||o.refunded||o.closed)return['ref','İade / iptal'];
   if((o.tracking||[]).some(t=>t.status==='Teslim edildi'))return['done','Teslim edildi'];
   if(o.is_shipped)return['ship','Kargoya verildi'];
   const now=Date.now()/1000;
@@ -499,13 +499,13 @@ function stage(o){
   return['prep','Gönderilecek'];
 }
 function labelOnly(o){
-  if(/refund|cancel/i.test(o.status||'')||o.refunded||o.amz_refunded||!o.is_shipped)return null;
+  if(/refund|cancel/i.test(o.status||'')||o.refunded||o.amz_refunded||o.closed||!o.is_shipped)return null;
   const trs=(o.tracking||[]).filter(t=>t.code);if(!trs.length||trs.some(t=>t.status==='Teslim edildi'))return null;
   const t=trs.find(x=>x.status)||trs[0];if(!/^(Kargo bilgisi alındı|Bilgi bekleniyor)$/.test(t.status||''))return null;
   const s=o.shipped_at||t.ts||0;return{days:s?Math.floor((Date.now()/1000-s)/DAY):0};
 }
 function riskOf(o){
-  if(/refund|cancel/i.test(o.status||'')||o.refunded||o.amz_refunded)return null;
+  if(/refund|cancel/i.test(o.status||'')||o.refunded||o.amz_refunded||o.closed)return null;
   const trs=(o.tracking||[]);
   if(trs.some(t=>t.status==='Teslim edildi'))return null;
   const now=Date.now()/1000,dd=x=>Math.floor((now-x)/DAY);
