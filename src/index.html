@@ -568,7 +568,7 @@ function renderOrders(){
       <div class="oit">${it}</div>
       <div class="ob"><span class="badge2">${esc(st[1])}</span><strong>${esc(o.buyer||'')}</strong><span>${esc([o.city,o.country].filter(Boolean).join(', '))}</span><span>${esc(dueText(o,st[0]))}</span></div>
       <div class="trk">${trk}${sdur}</div>
-      ${(()=>{const l=labelOnly(o);return l?`<div class="rbox r-lbl"><b>📦 Kargo kodu oluşturuldu, kargoya henüz verilmedi</b> · ${l.days} gün önce kod girildi. Öneri: ${l.days>=3?'Paketin kargo firmasına teslim edilip edilmediğini depodan/Oscar\'dan teyit et':'Kargo firmasının kabul taramasını bekle'}</div>`:''})()}
+      ${(()=>{const l=labelOnly(o);return l?`<div class="rbox r-lbl"><b>📦 Kargo kodu oluşturuldu, kargoya henüz verilmedi</b> · ${l.days} gün önce kod girildi. Öneri: ${l.days>=3?'Paketin kargo firmasına teslim edilip edilmediğini depodan teyit et':'Kargo firmasının kabul taramasını bekle'}</div>`:''})()}
       ${(()=>{const r=riskOf(o);return r?`<div class="rbox r-${r.lvl}"><b>${r.lvl==='krit'?'⚠ KRİTİK':'⚠ Teslimat riski'}</b><ul>${r.why.map(w=>`<li>${esc(w)}</li>`).join('')}</ul>${r.act?`<span class="ract">Öneri: </span>${esc(r.act)}`:''}</div>`:''})()}
     </div>`}).join(''):'<p class="onote">Bu filtrede sipariş yok.</p>';
 }
