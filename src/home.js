@@ -17,7 +17,7 @@
     'Stok güncelle': '更新库存', 'Sayımı gir': '输入盘点数', 'Stok ekle': '增加库存', 'Stok düş': '减少库存', 'Adet': '数量', 'Not': '备注',
     'Sayım düzeltmesi': '盘点修正', 'Stok yenileme': '补货', 'Hasarlı / iade': '损坏 / 退货', 'Diğer satış kanalı': '其他销售渠道', 'Diğer': '其他', 'Vazgeç': '取消', 'Kaydet': '保存',
     'Son stok hareketleri': '最近库存变动', 'Zaman': '时间', 'SKU': 'SKU', 'Ürün': '产品', 'Değişim': '变动', 'Kaynak': '来源', 'Henüz hareket yok.': '暂无变动。',
-    'Elle': '手动', 'Kritik': '低', 'adet': '件', 'Değişiklik yok': '没有变化', 'Hızlı +1': '快速 +1', 'Hızlı −1': '快速 −1',
+    'Elle': '手动', 'Kritik': '低', 'adet': '件', 'Değişiklik yok': '没有变化', 'Hızlı +1': '快速 +1', 'Eksik': '缺货', 'Hızlı −1': '快速 −1',
     'REVEACO · Veriler yükleniyor…': 'REVEACO · 加载中…', 'REVEACO · Veriler yüklenemedi, sayfayı yenileyin.': 'REVEACO · 无法加载数据，请刷新。',
     'Gönderilecek': '待发货', 'Gönderim günü geçti': '已过发货日', 'Kargoya verildi': '已发货', 'Teslim edildi': '已送达', 'İade / iptal': '退款 / 取消', 'Tüm siparişler': '全部订单',
     'Bugün gönderilmeli': '今天必须发货', 'Gönderildi': '已发货', 'Takip et': '追踪', 'Kopyala': '复制', 'Takip no kopyalandı': '已复制追踪号', 'Henüz takip no yok': '暂无追踪号', 'Takip no girilmemiş': '未填写追踪号', 'Kargo': '快递', 'Bu filtrede sipariş yok.': '此筛选下没有订单。',
@@ -328,8 +328,8 @@
     const top = Object.entries(cnt).filter(([k]) => P[k]).sort((x, y2) => y2[1] - x[1]).slice(0, 5);
     const ts = top.map(([k, q], i) => { const p = P[k]; const im = imgOf(p); return `<div><span class="n">${i + 1}</span>${im ? `<img src="${esc(im)}" alt="">` : '<span class="ph"></span>'}<span class="nm" title="${esc(pName(p))}">${esc(pName(p))}</span><span class="q">${q}</span></div>`; }).join('') || `<div class="empty2">${esc(L('Son 30 günde satış yok.', 'No sales in the last 30 days.', '最近30天无销售。'))}</div>`;
     // Stok özeti
-    const units = products.reduce((s, p) => s + (+p.stock || 0), 0);
-    const value = products.reduce((s, p) => s + (+p.stock || 0) * unitCost(p.sku, P), 0);
+    const units = products.reduce((s, p) => s + Math.max(0, +p.stock || 0), 0);
+    const value = products.reduce((s, p) => s + Math.max(0, +p.stock || 0) * unitCost(p.sku, P), 0);
     // Selam
     const hr = new Date().getHours();
     const hi = hr < 6 ? L('İyi geceler', 'Good night', '晚安') : hr < 12 ? L('Günaydın', 'Good morning', '早上好') : hr < 18 ? L('İyi günler', 'Good afternoon', '下午好') : L('İyi akşamlar', 'Good evening', '晚上好');
