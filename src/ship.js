@@ -34,21 +34,21 @@
   document.head.appendChild(st);
 
   /* ---------- Başlık bilgi şeridi ---------- */
-  let rates = { TRY: 51.24, CNY: 6.70 }, lastRun = 0, syncErrTs = 0;
+  let rates = { TRY: 51.24, CNY: 6.70 }, syncs = { Etsy: {}, Amazon: {}, Craksi: {} };
   const strip = document.createElement('div');
   strip.className = 'hInfo';
   const who = $('#whoami');
   (who && who.parentNode ? who.parentNode : $('header .wrap > div')).insertBefore(strip, who ? who.nextSibling : null);
   const clock = (tz) => new Date().toLocaleTimeString('tr-TR', { timeZone: tz, hour: '2-digit', minute: '2-digit' });
   function renderStrip() {
-    const ok = lastRun && Date.now() - lastRun < 2 * 3600 * 1000 && !(syncErrTs > lastRun);
+    const okOf = (s) => s.run && Date.now() - s.run < 2 * 3600 * 1000 && !(s.err > s.run);
     const fmt = (v, d) => (+v || 0).toLocaleString(lang === 'en' ? 'en-US' : 'tr-TR', { minimumFractionDigits: d, maximumFractionDigits: d });
     strip.innerHTML =
       `<span>🇹🇷 ${esc(L('İstanbul', 'Istanbul', '伊斯坦布尔'))} <b>${clock('Europe/Istanbul')}</b></span>` +
       `<span>🇨🇳 ${esc(L('Çin', 'China', '中国'))} <b>${clock('Asia/Shanghai')}</b></span>` +
       `<span>🇺🇸 ${esc(L('New York', 'New York', '纽约'))} <b>${clock('America/New_York')}</b></span>` +
       `<span>💵 1$ = <b>${fmt(rates.TRY, 2)} ₺</b> · <b>${fmt(rates.CNY, 2)} ¥</b></span>` +
-      `<span><i class="${ok ? '' : 'bad'}"></i>Etsy ${esc(ok ? L('bağlı', 'connected', '已连接') : L('kontrol et', 'check', '请检查'))}</span>`;
+      Object.entries(syncs).map(([n, s]) => { const ok = okOf(s); return `<span><i class="${ok || !s.run ? '' : 'bad'}"></i>${n} ${esc(!s.run ? '…' : ok ? L('bağlı', 'connected', '已连接') : L('kontrol et', 'check', '请检查'))}</span>`; }).join('');
   }
   renderStrip();
   setInterval(renderStrip, 30000);
@@ -149,7 +149,9 @@
   (async () => {
     const db = await window.reveaUse('db'); if (!db) return;
     db.doc('meta/finance').onSnapshot((s) => { const r = s.exists && s.data().rates; if (r) rates = { ...rates, ...r }; renderStrip(); }, () => {});
-    db.doc('meta/sync').onSnapshot((s) => { lastRun = (s.exists && s.data().last_run) || 0; renderStrip(); }, () => {});
-    db.doc('meta/sync_error').onSnapshot((s) => { syncErrTs = (s.exists && s.data().ts) || 0; renderStrip(); }, () => {});
+    for (const [n, p] of [['Etsy', 'sync'], ['Amazon', 'amazon_sync'], ['Craksi', 'shopify_sync']]) {
+      db.doc('meta/' + p).onSnapshot((s) => { syncs[n].run = (s.exists && s.data().last_run) || 0; renderStrip(); }, () => {});
+      db.doc('meta/' + p + '_error').onSnapshot((s) => { syncs[n].err = (s.exists && s.data().ts) || 0; renderStrip(); }, () => {});
+    }
   })();
 })();

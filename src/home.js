@@ -33,7 +33,7 @@
   const ZRX = [
     [/^(\d+) satış( · Amazon)?$/, '已售 $1$2'], [/^(\d+) sipariş · (\d+) adet$/, '$1 个订单 · $2 件'], [/^Şu an (\d+) adet$/, '当前 $1 件'], [/^(\d+) → (\d+) adet$/, '$1 → $2 件'],
     [/^([A-Z0-9-]+): (\d+) adet$/, '$1：$2 件'], [/^Marj %(.+)$/, '利润率 $1%'], [/^(.+) gönderildi · (\d+) gündür yolda$/, '$1 已发货 · 运输 $2 天'], [/^(.+) gönderildi$/, '$1 已发货'],
-    [/^(\d+) gün gecikti \(son gün (.+)\)$/, '已延迟 $1 天（截止 $2）'], [/^Son gönderim (.+) · (\d+) gün kaldı$/, '最晚发货 $1 · 剩 $2 天'], [/^REVEACO · Etsy( \+ Amazon)? · Son sipariş kontrolü: (.+)$/, 'REVEACO · Etsy$1 · 最近订单检查：$2'], [/^Etsy sipariş #(\d+)$/, 'Etsy 订单 #$1'],
+    [/^(\d+) gün gecikti \(son gün (.+)\)$/, '已延迟 $1 天（截止 $2）'], [/^Son gönderim (.+) · (\d+) gün kaldı$/, '最晚发货 $1 · 剩 $2 天'], [/^Etsy \+ Amazon \+ Craksi · Son sipariş kontrolü: (.+)$/, 'Etsy + Amazon + Craksi · 最近订单检查：$1'], [/^Etsy sipariş #(\d+)$/, 'Etsy 订单 #$1'],
   ];
   let ZN = [];
   function trZ(s) {

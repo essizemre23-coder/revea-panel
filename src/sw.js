@@ -1,5 +1,5 @@
 // Uygulama kabuğunu önbelleğe alır; veriler her zaman canlı gelir.
-const CACHE = 'revea-v13';
+const CACHE = 'revea-v14';
 const SHELL = ['/', '/index.html', '/db.js', '/auth.js', '/config.js', '/manifest.webmanifest', '/icon.svg'];
 self.addEventListener('install', (e) => e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())));
 self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())));

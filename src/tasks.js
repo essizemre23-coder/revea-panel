@@ -106,15 +106,17 @@
   host.insertBefore(rf, strip ? strip.nextSibling : null);
   rf.addEventListener('click', async () => {
     rf.disabled = true; rf.classList.add('spin');
-    rf.querySelector('.lb2').textContent = L('Tüm mağazalar güncelleniyor…', 'Updating all stores…', '正在更新所有店铺…');
-    try { sessionStorage.setItem('reveaRefreshed', '1'); } catch (_) {}
-    try {
-      await Promise.race([Promise.allSettled([sb.functions.invoke('sync', { body: { mode: 'fast', force: true } }), sb.functions.invoke('shopify-sync', { body: {} }), sb.functions.invoke('amazon-sync', { body: {} })]), new Promise((r) => setTimeout(r, 25000))]);
-    } catch (_) {}
+    rf.querySelector('.lb2').textContent = L('Etsy, Amazon ve Craksi güncelleniyor…', 'Updating Etsy, Amazon and Craksi…', '正在更新 Etsy、Amazon 和 Craksi…');
+    // Üç mağaza aynı anda güncellenir; biri başarısız ya da geç kalırsa adı sayfa yenilenince söylenir
+    const left = new Set(['Etsy', 'Amazon', 'Craksi']);
+    const run = (name, fn, body) => sb.functions.invoke(fn, { body }).then((r) => { if (r && !r.error) left.delete(name); }).catch(() => {});
+    await Promise.race([Promise.all([run('Etsy', 'sync', { mode: 'fast', force: true }), run('Craksi', 'shopify-sync', {}), run('Amazon', 'amazon-sync', {})]), new Promise((r) => setTimeout(r, 25000))]);
+    try { sessionStorage.setItem('reveaRefreshed', left.size ? [...left].join(', ') : '1'); } catch (_) {}
     location.reload();
   });
   try {
-    if (sessionStorage.getItem('reveaRefreshed')) { sessionStorage.removeItem('reveaRefreshed'); setTimeout(() => toast('✓ ' + L('Veriler güncellendi', 'Data updated', '数据已更新'), true), 600); }
+    const res = sessionStorage.getItem('reveaRefreshed');
+    if (res) { sessionStorage.removeItem('reveaRefreshed'); setTimeout(() => (res === '1' ? toast('✓ ' + L('Etsy, Amazon ve Craksi güncellendi', 'Etsy, Amazon and Craksi updated', 'Etsy、Amazon 和 Craksi 已更新'), true) : toast(L('Şu an güncellenemedi: ', 'Could not update now: ', '暂时无法更新：') + res + L('. Birkaç dakikada bir otomatik denenir.', '. It retries automatically every few minutes.', '。系统每隔几分钟会自动重试。'))), 600); }
   } catch (_) {}
 
   /* ---------- Rapor'da iki bölüm ---------- */
