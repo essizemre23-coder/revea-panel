@@ -106,10 +106,10 @@
   host.insertBefore(rf, strip ? strip.nextSibling : null);
   rf.addEventListener('click', async () => {
     rf.disabled = true; rf.classList.add('spin');
-    rf.querySelector('.lb2').textContent = L("Etsy'den güncelleniyor…", 'Updating from Etsy…', '正在从 Etsy 更新…');
+    rf.querySelector('.lb2').textContent = L('Tüm mağazalar güncelleniyor…', 'Updating all stores…', '正在更新所有店铺…');
     try { sessionStorage.setItem('reveaRefreshed', '1'); } catch (_) {}
     try {
-      await Promise.race([sb.functions.invoke('sync', { body: { mode: 'fast', force: true } }), new Promise((r) => setTimeout(r, 25000))]);
+      await Promise.race([Promise.allSettled([sb.functions.invoke('sync', { body: { mode: 'fast', force: true } }), sb.functions.invoke('shopify-sync', { body: {} }), sb.functions.invoke('amazon-sync', { body: {} })]), new Promise((r) => setTimeout(r, 25000))]);
     } catch (_) {}
     location.reload();
   });
