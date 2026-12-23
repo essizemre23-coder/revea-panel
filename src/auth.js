@@ -117,7 +117,7 @@
     if (who) { who.hidden = false; who.querySelector('span').textContent = nm || me; }
     if (!opened) {
       opened = true; window.__reveaDbReady();
-      for (const f of ['home.js?v=4', 'ship.js?v=3', 'report.js?v=2', 'tasks.js?v=2']) { const hs = document.createElement('script'); hs.src = f; document.body.appendChild(hs); }
+      for (const f of ['home.js?v=5', 'ship.js?v=3', 'report.js?v=2', 'tasks.js?v=2']) { const hs = document.createElement('script'); hs.src = f; document.body.appendChild(hs); }
     }
   }
   window.reveaSignOut = async () => { try { localStorage.removeItem('reveaKey'); } catch (_) {} await sb.auth.signOut(); location.href = '/'; };
