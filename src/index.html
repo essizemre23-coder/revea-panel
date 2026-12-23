@@ -791,9 +791,9 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(
       const t=await (await fetch('/sw.js?t='+Date.now(),{cache:'no-store'})).text(),n=+((t.match(/revea-v(\d+)/)||[])[1]||0);
       if(!(n>window.REVEA_V))return;
       let tried='';try{tried=sessionStorage.getItem('reveaUpd')||''}catch(_){}
-      if(tried===String(n))return; // aynı sürüm için bir kez dene
+      const[tv,tt]=tried.split(':');if(tv===String(n)&&Date.now()-tt<120000)return; // yayın anına denk gelirse 2 dakika sonra yeniden dener
       const ae=document.activeElement;if(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.nodeName)&&document.hasFocus()){last=Date.now()-40000;setTimeout(chk,25000);return}
-      try{sessionStorage.setItem('reveaUpd',String(n))}catch(_){}
+      try{sessionStorage.setItem('reveaUpd',n+':'+Date.now())}catch(_){}
       location.reload();
     }catch(_){}
   }
