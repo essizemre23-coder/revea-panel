@@ -81,6 +81,12 @@
   .pRow.rejected{background:linear-gradient(90deg,rgba(208,2,27,.06),transparent)}
   .pSt{font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;background:var(--panel);color:var(--mute)}
   .pRow.approved .pSt{background:#1f7a4d;color:#fff}.pRow.rejected .pSt{background:var(--red);color:#fff}
+  .udN{justify-self:start;min-height:40px;border:0;border-radius:10px;background:var(--navy);color:#fff;font-weight:800;padding:0 16px;cursor:pointer}
+  .udR{display:grid;grid-template-columns:190px 90px minmax(0,1fr) 210px minmax(0,1fr);gap:12px;align-items:center;padding:9px 0 9px 10px;border-bottom:1px solid var(--line);border-left:4px solid #e0a100;font-size:14px}
+  .udR.k{border-left-color:var(--red)}
+  .udR code{word-break:break-all;font-size:13px}
+  .udR small{display:block;color:var(--mute);font-size:12px}
+  @media(max-width:860px){.udR{grid-template-columns:1fr auto}.udR>:nth-child(n+3){grid-column:1/-1}}
   .pLb{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.85);display:grid;place-items:center;padding:16px}
   .pLb img{max-width:100%;max-height:100%;border-radius:8px}
   `;
@@ -126,6 +132,11 @@
   view.insertBefore(wrap, $('#rWrap'));
   wrap.innerHTML = `
     <h2 class="tHero">For Oscar ❤️</h2>
+    <section class="tP" id="udP" style="grid-column:1/-1">
+      <h3>📦 ${esc(L('Uzun süredir teslim edilmeyenler', 'Long undelivered orders', '长期未送达的包裹'))}<small id="udCnt"></small></h3>
+      <button type="button" class="udN" id="udN" hidden>🔔 ${esc(L('Bu listeyi her gün bildirim olarak al', 'Get this list as a daily notification', '点击这里开启每日通知'))}</button>
+      <div id="udL"></div>
+    </section>
     <section class="tP" id="todoP">
       <h3>📋 ${esc(L('Yapılacaklar · Oscar', 'To-do · Oscar', '待办事项 · Oscar'))}<small id="todoCnt"></small></h3>
       <form class="tAdd" id="todoF">
@@ -210,6 +221,42 @@
       }
     } catch (x) { toast(L('Hata: ', 'Error: ', '错误：') + (x.message || x)); }
   });
+
+  /* ---------- Uzun süredir teslim edilmeyen siparişler (Oscar Çince görür; notify fonksiyonu aynı kuralla bildirim yollar) ---------- */
+  let ords = [], onts = {};
+  const UDS = {
+    'Teslim noktasında bekliyor': ['Waiting for pickup', '待买家取件'], 'Sorun var': ['Problem', '运输异常'], 'Teslim edilemedi': ['Delivery failed', '投递失败'],
+    'Gümrük bilgi istiyor': ['Customs needs information', '海关要求补充资料'], 'Takip süresi doldu': ['Tracking expired', '查询已过期'], 'Gümrükte': ['In customs', '清关中'],
+    'Gümrükten çıktı': ['Cleared customs', '清关完成'], 'Yolda': ['In transit', '运输中'], 'Yola çıktı': ['Departed', '已发往目的国'], 'Varış ülkesine ulaştı': ['Arrived in country', '已到达目的国'],
+    'Dağıtımda': ['Out for delivery', '派送中'], 'Takip edilemiyor': ['Cannot be tracked', '无法查询'], 'Bilgi bekleniyor': ['No information yet', '暂无物流信息'],
+    'Kargo bilgisi alındı': ['Label created', '仅收到预报信息'], 'Kargoya teslim edildi': ['Picked up', '已揽收'],
+  };
+  const udList = () => {
+    const now = Date.now() / 1000, dd = (x) => Math.floor((now - x) / 86400), out = [];
+    for (const o of ords) {
+      if (!o.is_shipped || !o.shipped_at || o.refunded || o.amz_refunded || o.closed || /refund|cancel/i.test(o.status || '')) continue;
+      const tr = (o.tracking || []).filter((t) => t.code); if (!tr.length || tr.some((t) => t.status === 'Teslim edildi')) continue;
+      const key = o.channel === 'amazon' ? 'amz-' + o.receipt_id : o.channel === 'shopify' ? 'shp-' + String(o.receipt_id).replace(/^CRK-/, '') : String(o.receipt_id);
+      if (/teslim edil(i)?di/.test(((onts[key] || {}).text || '').toLocaleLowerCase('tr'))) continue; // elle "teslim edildi" notu
+      const t = [...tr].sort((a, b) => (b.status_ts || 0) - (a.status_ts || 0))[0], s = t.status || '', d = dd(o.shipped_at), q = t.status_ts ? dd(t.status_ts) : null, tmp = /^TEMP/i.test(t.code);
+      const bad = /^(Teslim edilemedi|Sorun var|Gümrük bilgi istiyor|Takip süresi doldu|Teslim noktasında bekliyor)$/.test(s);
+      if (!(d >= 18 || bad || q >= 7 || (/^(Gümrükte|Dağıtımda)$/.test(s) && q >= 4) || tmp)) continue;
+      out.push({ o, t, s, d, q, k: bad || d >= 21, no: (t.last && t.last.code) || t.track_code || t.code,
+        act: tmp ? L('Sunyou\'dan kalıcı takip numarasını al', 'Get the permanent number from Sunyou', '请向顺友索取正式运单号（TEMP 为临时单号）')
+          : /Teslim noktasında/.test(s) ? L('Alıcıya paketi almasını söyle', 'Ask the buyer to collect it', '包裹在邮局，由 Emre 通知买家取件')
+          : /Teslim edilemedi|Sorun var/.test(s) ? L('Kargo firmasına sor, adresi teyit et', 'Ask the carrier, confirm the address', '请联系物流商确认原因，Emre 核对地址')
+          : /Gümrük/.test(s) ? L('Gümrük durumunu sor', 'Ask about customs status', '请向物流商查询清关情况')
+          : L('Kargo firmasına nerede olduğunu sor', 'Ask the carrier where it is', '请向物流商查询包裹位置') });
+    }
+    return out.sort((a, b) => (b.k - a.k) || (b.d - a.d));
+  };
+  function renderUd() {
+    const l = udList(), kn = l.filter((x) => x.k).length;
+    $('#udCnt').textContent = L(`${l.length} sipariş · ${kn} acil`, `${l.length} orders · ${kn} urgent`, `${l.length} 个订单 · ${kn} 个紧急`);
+    $('#udL').innerHTML = l.length ? l.map((x) => `<div class="udR${x.k ? ' k' : ''}"><b>${esc(x.o.channel === 'amazon' ? 'Amazon' : x.o.channel === 'shopify' ? 'Craksi' : 'Etsy')}<small>${esc(x.o.receipt_id)}${x.o.country ? ' · ' + esc(x.o.country) : ''}</small></b><b>${esc(L(`${x.d} gün`, `${x.d} days`, `${x.d} 天`))}</b><span>${esc(lang === 'tr' ? x.s : (UDS[x.s] || [x.s, x.s])[lang === 'en' ? 0 : 1])}${x.q != null ? `<small>${esc(L(`son hareket ${x.q} gün önce`, `last update ${x.q} days ago`, `最后更新：${x.q} 天前`))}</small>` : ''}</span><a href="https://t.17track.net/${lang === 'zh' ? 'zh-cn' : lang}#nums=${encodeURIComponent(x.no)}" target="_blank" rel="noopener"><code>${esc(x.no)}</code></a><span>${esc(x.act)}</span></div>`).join('') : `<p class="tE">${esc(L('Uzun süredir bekleyen sipariş yok 🎉', 'No long-delayed orders 🎉', '没有长期未送达的包裹 🎉'))}</p>`;
+    $('#udN').hidden = !('Notification' in window) || (Notification.permission === 'granted' && !!myPush());
+  }
+  $('#udN').addEventListener('click', () => { const c = $('#nCard'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'center' }); });
 
   /* ---------- 3) Kargo ödemeleri ---------- */
   const urlCache = new Map();
@@ -327,6 +374,8 @@
   (async () => {
     const db = await window.reveaUse('db'); if (!db) return;
     db.collection('todos').onSnapshot((s) => { todos = s.docs.map((d) => ({ ...d.data(), id: d.data().id || d.id })); renderTodos(); }, () => {});
+    db.collection('orders').onSnapshot((s) => { ords = s.docs.map((d) => d.data()); renderUd(); }, () => {});
+    db.collection('onotes').onSnapshot((s) => { onts = Object.fromEntries(s.docs.map((d) => [d.id, d.data()])); renderUd(); }, () => {});
     db.collection('payments').onSnapshot((s) => { pays = s.docs.map((d) => ({ ...d.data(), id: d.data().id || d.id })); renderPays(); }, () => {});
   })();
   })();
