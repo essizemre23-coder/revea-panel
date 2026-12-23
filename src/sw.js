@@ -1,7 +1,7 @@
 // Uygulama dosyalarını cihazda saklar (hızlı açılış); veriler her zaman canlı gelir.
 // Her yayında numarayı index.html'deki REVEA_V ve ?v= değerleriyle birlikte artır.
-const CACHE = 'revea-v19';
-const Q = '?v=19';
+const CACHE = 'revea-v20';
+const Q = '?v=20';
 const FILES = ['/vendor/supabase-2.45.4.js', '/config.js', '/db.js', '/i18n.js', '/auth.js', '/home.js', '/ship.js', '/report.js', '/tasks.js'].map((f) => f + Q);
 const SHELL = ['/', '/manifest.webmanifest', '/icon.svg', '/vendor/inter-latin-wght-normal.woff2', '/vendor/inter-latin-ext-wght-normal.woff2', ...FILES];
 self.addEventListener('install', (e) => e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())));
