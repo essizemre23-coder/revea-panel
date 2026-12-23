@@ -19,7 +19,7 @@
     'Son stok hareketleri': '最近库存变动', 'Zaman': '时间', 'SKU': 'SKU', 'Ürün': '产品', 'Değişim': '变动', 'Kaynak': '来源', 'Henüz hareket yok.': '暂无变动。',
     'Elle': '手动', 'Kritik': '低', 'adet': '件', 'Değişiklik yok': '没有变化', 'Hızlı +1': '快速 +1', 'Eksik': '缺货', 'Hızlı −1': '快速 −1',
     'REVEACO · Veriler yükleniyor…': 'REVEACO · 加载中…', 'REVEACO · Veriler yüklenemedi, sayfayı yenileyin.': 'REVEACO · 无法加载数据，请刷新。',
-    'Gönderilecek': '待发货', 'Güncel no': '最新单号', 'ilk no': '原单号', 'Ödendi': '已付款', 'Ödenmedi': '未付款', 'Fiyat': '价格', 'Fiyat (dolar)': '价格（美元）', 'Ödeme durumu': '付款状态', 'Fiyat kaydedildi': '价格已保存', 'Gönderim günü geçti': '已过发货日', 'Kargoya verildi': '已发货', 'Teslim edildi': '已送达', 'İade / iptal': '退款 / 取消', 'Tüm siparişler': '全部订单',
+    'Gönderilecek': '待发货', 'ödenmemiş toplam': '未付款总额', 'Güncel no': '最新单号', 'ilk no': '原单号', 'Ödendi': '已付款', 'Ödenmedi': '未付款', 'Fiyat': '价格', 'Fiyat (dolar)': '价格（美元）', 'Ödeme durumu': '付款状态', 'Fiyat kaydedildi': '价格已保存', 'Gönderim günü geçti': '已过发货日', 'Kargoya verildi': '已发货', 'Teslim edildi': '已送达', 'İade / iptal': '退款 / 取消', 'Tüm siparişler': '全部订单',
     'Bugün gönderilmeli': '今天必须发货', 'Gönderildi': '已发货', 'Takip et': '追踪', 'Kopyala': '复制', 'Takip no kopyalandı': '已复制追踪号', 'Henüz takip no yok': '暂无追踪号', 'Takip no girilmemiş': '未填写追踪号', 'Kargo': '快递', 'Bu filtrede sipariş yok.': '此筛选下没有订单。',
     'Kargo durumları 17track\'ten her saat güncellenir (gümrükte, yolda, dağıtımda, teslim edildi). Ayrıntılı geçmiş için "Takip et". En yeni sipariş en üstte. Siparişler Etsy, Amazon ve Craksi’den birkaç dakikada bir otomatik gelir.': '物流状态每小时从 17track 更新（清关、运输中、派送中、已送达）。点击“追踪”查看详情。最新订单在最上方。Etsy、Amazon 和 Craksi 的订单每几分钟自动更新。',
     'Kargo bilgisi alındı': '已收到物流信息', 'Kargoya teslim edildi': '已揽收', 'Yola çıktı': '已出发', 'Varış ülkesine ulaştı': '已到达目的国', 'Gümrükte': '清关中', 'Gümrükten çıktı': '已清关', 'Gümrük bilgi istiyor': '海关需要信息', 'Yolda': '运输中', 'Bilgi bekleniyor': '等待信息', 'Teslim noktasında bekliyor': '待取件', 'Dağıtımda': '派送中', 'Teslim edilemedi': '投递失败', 'Sorun var': '异常', 'Takip süresi doldu': '追踪已过期', 'Takip edilemiyor': '无法追踪',
@@ -166,6 +166,7 @@
   .todo a.r{border-color:var(--red);background:var(--redbg)} .todo a.r b{color:var(--red)}
   .todo a.y b{color:#b07a00}
   .todo a.ok{opacity:.7}
+  .todo a.mny{grid-template-columns:auto minmax(0,1fr) auto} .todo a.mny b{font-size:18px;min-width:44px}
   .ch svg{width:100%;height:auto;display:block}
   .ch .lg2{display:flex;gap:14px;font-size:12px;color:var(--mute);margin-top:6px}
   .ch .lg2 i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
@@ -224,7 +225,7 @@
   addEventListener('hashchange', route);
 
   /* ---------- Veriler ---------- */
-  let products = [], orders = [], ads = [], fin = null, sync = {}, syncErr = null;
+  let products = [], orders = [], ads = [], fin = null, sync = {}, syncErr = null; let opays = [];
   const DEF_FIN = { rates: { CNY: 6.70, TRY: 51.24, EUR: 0.927 }, cost: { kemer: { amt: 19.8, cur: 'CNY' }, cakmak: { amt: 28, cur: 'CNY' }, cuzdan: { amt: 47, cur: 'CNY' }, cuzdan_takip: { amt: 69, cur: 'CNY' } }, tracker_skus: ['RV-CZD-03', 'RV-CZD-04', 'RV-CZD-05'], ship1: 9.7, ship2: 14.8, fee_tx: 0.065, fee_pay_pct: 0.03, fee_pay_fix: 0.25, fee_listing: 0.20 };
   const F = () => ({ ...DEF_FIN, ...(fin || {}) });
   const toUsd = (a, c) => { a = +a || 0; if (!c || c === 'USD') return a; const r = (F().rates || {})[c]; return r ? a / r : a; };
@@ -290,12 +291,14 @@
     const now = Date.now() / 1000;
     const slow = fo.filter((x) => x.s === 'ship' && x.o.shipped_at && now - x.o.shipped_at > 20 * 86400 && !(window.isAmz && window.isAmz(x.o) && !(x.o.tracking || []).length)).length;
     const low = products.filter((p) => (+p.stock || 0) <= 2);
+    const owed = opays.reduce((a, p) => a + (p.paid ? 0 : Math.round((+p.amount || 0) * 100)), 0) / 100;
     const todo = [
       { n: late, cls: late ? 'r' : 'ok', t: L('Gönderim günü geçen sipariş', 'Orders past ship-by date', '已过发货日的订单'), s: L('Hemen kargola', 'Ship right away', '请尽快发货'), h: '#siparisler' },
       { n: prep, cls: prep ? 'y' : 'ok', t: L('Kargolanacak sipariş', 'Orders to ship', '待发货订单'), s: L('Bugün hazırlanacaklar', 'To prepare', '待准备'), h: '#siparisler' },
       { n: issues, cls: issues ? 'r' : 'ok', t: L('Kargoda sorun', 'Shipment problems', '物流异常'), s: L('Gümrük, teslim edilemedi, şubede bekliyor', 'Customs, failed delivery, awaiting pickup', '海关、投递失败、待取件'), h: '#siparisler' },
       { n: slow, cls: slow ? 'y' : 'ok', t: L('20 günü geçen kargo', 'Shipments over 20 days', '超过20天的包裹'), s: L('Müşteriyle iletişime geç', 'Consider contacting the buyer', '考虑联系买家'), h: '#siparisler' },
       { n: low.length, cls: low.length ? 'r' : 'ok', t: L('Kritik stok (≤2)', 'Low stock (≤2)', '低库存 (≤2)'), s: low.length ? low.slice(0, 4).map((p) => p.sku).join(', ') + (low.length > 4 ? '…' : '') : L('Her şey yolunda', 'All good', '一切正常'), h: '#stok' },
+      { n: '$' + owed.toLocaleString(lang === 'en' ? 'en-US' : 'tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), cls: owed > 0 ? 'y mny' : 'ok mny', t: L('Ödenmemiş toplam', 'Unpaid total', '未付款总额'), s: owed > 0 ? L('Fiyatı yazılmış, ödenmemiş siparişler', 'Orders with a price, not yet paid', '已填价格但未付款的订单') : L('Bekleyen ödeme yok', 'Nothing outstanding', '没有待付款'), h: '#siparisler' },
     ];
     // 7 gün grafiği
     const days = []; for (let i = 6; i >= 0; i--) { const k = dayKey(-i); days.push({ k, ...day(k) }); }
@@ -389,6 +392,7 @@
     if (!db) return;
     db.collection('products').onSnapshot((s) => { products = s.docs.map((d) => ({ ...d.data(), sku: d.data().sku || d.id })); ZN = products.filter((p) => ZH_NAMES[p.sku] && p.name).map((p) => [p.name, ZH_NAMES[p.sku]]).sort((x, y) => y[0].length - x[0].length); if (lang === 'zh') zNode(document.body); renderHome(); }, () => {});
     db.collection('orders').onSnapshot((s) => { orders = s.docs.map((d) => d.data()); renderHome(); }, () => {});
+    db.collection('opay').onSnapshot((s) => { opays = s.docs.map((d) => d.data()); renderHome(); }, () => {});
     db.collection('ads').onSnapshot((s) => { ads = s.docs.map((d) => d.data()); renderHome(); }, () => {});
     db.doc('meta/finance').onSnapshot((s) => { fin = s.exists ? s.data() : null; renderHome(); }, () => {});
     db.doc('meta/sync').onSnapshot((s) => { sync = s.exists ? s.data() : {}; renderHome(); }, () => {});
