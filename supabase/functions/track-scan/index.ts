@@ -85,12 +85,16 @@ Deno.serve(async (req) => {
     // 2) Yeni numarayı 17track'e kaydet. Kota sınırlı: Avrupa (PostNL) hemen; diğerleri yerel kargoya devredilince ya da hareket 3 gün durunca
     const ready = (j: any) => j.last.c17 || /NL$/.test(j.last.code) || /last mile|out for delivery|pickup|delivery/i.test(j.base?.detail || "") || (j.base?.ts && nowS() - j.base.ts > 3 * 86400) || j.days >= 14;
     const reg = jobs.filter((j) => j.last && !j.last.reg && !j.last.nope && ready(j));
+    const rejects: string[] = [];
     if (reg.length) {
       const r = await t17("register", reg.map((j) => ({ number: j.last.code, ...(j.last.c17 ? { carrier: j.last.c17 } : /^GFUS/.test(j.last.code) ? { carrier: GOFO } : { auto_detection: true }) })));
       for (const j of reg) {
         const rj = r.rejected.find((x: any) => x.number === j.last.code);
-        if (!rj || /already registered/i.test(rj.error?.message || "")) j.last.reg = true;
-        else if (/policy|cannot be detected|not support/i.test(rj.error?.message || "")) j.last.nope = true;
+        const m = rj?.error?.message || "", c = rj?.error?.code;
+        // -18019901: numara zaten kayıtlı
+        if (!rj || c === -18019901 || /registered/i.test(m)) j.last.reg = true;
+        else if (/policy|cannot be detected|not support/i.test(m)) j.last.nope = true;
+        else rejects.push(j.last.code + ": " + m.slice(0, 120));
       }
       if (one) await new Promise((r) => setTimeout(r, 2500));
     }
@@ -111,7 +115,7 @@ Deno.serve(async (req) => {
       await mutate(j.path, (d) => ({ ...d, tracking: (d.tracking || []).map((t: any) => t.code !== j.t.code ? t : { ...t, track_code: j.c, ...(j.last ? { last: j.last } : {}), ...(fix ? { reg: true, status: j.base.status, status_detail: j.base.detail, status_ts: j.base.ts } : {}) }) }));
       written++;
     }
-    const report = { ts: Date.now(), scanned: jobs.length, found, registered: reg.length, written };
+    const report = { ts: Date.now(), scanned: jobs.length, found, registered: reg.length, written, rejects };
     if (!one) await sb.from("docs").upsert({ path: "meta/track_scan", collection: "meta", data: report });
     return Response.json({ ok: true, ...report, results }, { headers: cors });
   } catch (e) {
