@@ -16,8 +16,9 @@
       return !r.error;
     } catch (_) { return false; }
   }
-  const L = () => (localStorage.getItem('stokLang') || 'tr') === 'en';
-  const T = (tr, en) => (L() ? en : tr);
+  const lg = () => { try { return localStorage.getItem('stokLang') || 'tr'; } catch (_) { return 'tr'; } };
+  const ZH = { 'E-postana gelen 6 haneli kodu gir ya da e-postadaki giriş bağlantısına bas.': '请输入邮件中的 6 位验证码，或点击邮件中的登录链接。', 'Bu e-posta adresinin panele erişimi yok. Panel sahibinden seni eklemesini iste.': '此邮箱没有访问权限，请联系面板所有者添加。', 'Giriş yapmak için e-posta adresini yaz, sana bir kod gönderelim.': '请输入邮箱，我们将发送登录验证码。', 'E-posta adresin': '您的邮箱', 'Başka hesapla gir': '使用其他账号', 'Kod gönder': '发送验证码', '6 haneli kod': '6 位验证码', 'Giriş yap': '登录', 'Geri': '返回', 'Kod geçersiz ya da süresi doldu.': '验证码无效或已过期。', 'Bu panele sana verilen özel giriş bağlantısıyla girilir. Bağlantıyı panel sahibinden iste.': '请使用专属登录链接打开本面板，链接请向面板所有者索取。', 'Giriş bağlantısı geçersiz. Panel sahibinden yeni bağlantı iste.': '登录链接无效，请向面板所有者索取新链接。' };
+  const T = (tr, en) => (lg() === 'en' ? en : lg() === 'zh' ? ZH[tr] || tr : tr);
 
   const box = document.createElement('div');
   box.id = 'authGate';
@@ -117,7 +118,7 @@
     if (who) { who.hidden = false; who.querySelector('span').textContent = nm || me; }
     if (!opened) {
       opened = true; window.__reveaDbReady();
-      for (const f of ['home.js?v=6', 'ship.js?v=3', 'report.js?v=2', 'tasks.js?v=3']) { const hs = document.createElement('script'); hs.src = f; document.body.appendChild(hs); }
+      for (const f of ['home.js', 'ship.js', 'report.js', 'tasks.js']) { const hs = document.createElement('script'); hs.async = false; hs.src = '/' + f + '?v=' + window.REVEA_V; document.body.appendChild(hs); }
     }
   }
   window.reveaSignOut = async () => { try { localStorage.removeItem('reveaKey'); } catch (_) {} await sb.auth.signOut(); location.href = '/'; };

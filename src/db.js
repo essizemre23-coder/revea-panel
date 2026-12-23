@@ -26,6 +26,7 @@
         if (!row) return;
         const path = row.path || '';
         const coll = row.collection || path.split('/')[0];
+        drop(coll); drop(path.split('/')[0]);
         for (const key of [`c:${coll}`, `d:${path}`]) {
           const set = listeners.get(key);
           if (set) for (const fn of set) fn();
@@ -42,19 +43,34 @@
     return () => listeners.get(key).delete(debounced);
   }
 
+  // Aynı koleksiyonu isteyen bölümler (sipariş, ana sayfa, rapor, Oscar) tek indirmeyi paylaşır
+  const shared = new Map(); // koleksiyon -> { p, t }
+  const drop = (coll) => shared.delete(coll);
+  function rowsOf(coll) {
+    const c = shared.get(coll);
+    if (c && Date.now() - c.t < 1500) return c.p;
+    const p = (async () => {
+      const rows = [];
+      for (let from = 0; ; from += 1000) {
+        const { data, error } = await sb.from('docs').select('path,data,version').eq('collection', coll).range(from, from + 999);
+        if (error) throw error;
+        rows.push(...data);
+        if (data.length < 1000) return rows;
+      }
+    })();
+    const e = { p, t: Date.now() };
+    shared.set(coll, e);
+    p.then(() => { e.t = Date.now(); }, () => { if (shared.get(coll) === e) drop(coll); });
+    return p;
+  }
+
   class Query {
     constructor(coll) { this.coll = coll; this.ord = null; this.lim = null; }
     orderBy(field, dir = 'asc') { const q = this.clone(); q.ord = { field, dir }; return q; }
     limit(n) { const q = this.clone(); q.lim = n; return q; }
     clone() { const q = new Query(this.coll); q.ord = this.ord; q.lim = this.lim; return q; }
     async get() {
-      const rows = [];
-      for (let from = 0; ; from += 1000) {
-        const { data, error } = await sb.from('docs').select('path,data,version').eq('collection', this.coll).range(from, from + 999);
-        if (error) throw error;
-        rows.push(...data);
-        if (data.length < 1000) break;
-      }
+      const rows = await rowsOf(this.coll);
       let docs = rows;
       if (this.ord) {
         const { field, dir } = this.ord, s = dir === 'desc' ? -1 : 1;
@@ -83,14 +99,17 @@
       return listen(`d:${this.path}`, run);
     }
     async set(data) {
+      drop(this.path.split('/')[0]);
       const { error } = await sb.from('docs').upsert({ path: this.path, collection: this.path.split('/')[0], data });
       if (error) throw error;
     }
     async update(patch) {
+      drop(this.path.split('/')[0]);
       const { error } = await sb.rpc('doc_merge', { p_path: this.path, p_patch: patch });
       if (error) throw error;
     }
     async delete() {
+      drop(this.path.split('/')[0]);
       const { error } = await sb.from('docs').delete().eq('path', this.path);
       if (error) throw error;
     }

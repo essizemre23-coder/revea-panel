@@ -1,12 +1,22 @@
-// Uygulama kabuğunu önbelleğe alır; veriler her zaman canlı gelir.
-const CACHE = 'revea-v18';
-const SHELL = ['/', '/index.html', '/db.js', '/auth.js', '/config.js', '/manifest.webmanifest', '/icon.svg'];
-self.addEventListener('install', (e) => e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())));
+// Uygulama dosyalarını cihazda saklar (hızlı açılış); veriler her zaman canlı gelir.
+// Her yayında numarayı index.html'deki REVEA_V ve ?v= değerleriyle birlikte artır.
+const CACHE = 'revea-v19';
+const Q = '?v=19';
+const FILES = ['/vendor/supabase-2.45.4.js', '/config.js', '/db.js', '/i18n.js', '/auth.js', '/home.js', '/ship.js', '/report.js', '/tasks.js'].map((f) => f + Q);
+const SHELL = ['/', '/manifest.webmanifest', '/icon.svg', '/vendor/inter-latin-wght-normal.woff2', '/vendor/inter-latin-ext-wght-normal.woff2', ...FILES];
+self.addEventListener('install', (e) => e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())));
+const keep = (req, r) => { if (r.ok) { const c = r.clone(); caches.open(CACHE).then((x) => x.put(req, c)); } return r; };
 self.addEventListener('fetch', (e) => {
   const u = new URL(e.request.url);
-  if (e.request.method !== 'GET' || u.origin !== location.origin) return;
-  e.respondWith(fetch(e.request).then((r) => { const c = r.clone(); caches.open(CACHE).then((x) => x.put(e.request, c)); return r; }).catch(() => caches.match(e.request)));
+  if (e.request.method !== 'GET' || u.origin !== location.origin || u.pathname.endsWith('/sw.js')) return;
+  // Sürüm numaralı dosyalar ve yazı tipleri değişmez: önce cihazdaki kopya
+  if (u.searchParams.has('v') || u.pathname.startsWith('/vendor/')) {
+    e.respondWith(caches.match(e.request).then((m) => m || fetch(e.request).then((r) => keep(e.request, r))));
+    return;
+  }
+  // Sayfanın kendisi her zaman internetten; internet yoksa cihazdaki kopya
+  e.respondWith(fetch(e.request, { cache: 'no-cache' }).then((r) => keep(e.request, r)).catch(() => caches.match(e.request).then((m) => m || (e.request.mode === 'navigate' ? caches.match('/') : Response.error()))));
 });
 
 // Günlük rapor bildirimi

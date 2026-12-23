@@ -7,53 +7,7 @@
   const L = (tr, en, zh) => (lang === 'en' ? en : lang === 'zh' ? zh : tr);
   const LOC = () => (lang === 'en' ? 'en-US' : lang === 'zh' ? 'zh-CN' : 'tr-TR');
 
-  /* ---------- Çince çeviri (mevcut ekranlar için) ---------- */
-  const ZH_NAMES = { 'RV-CZD-01': 'Revea 超薄钱包（14卡位）', 'RV-CZD-02': 'Revea 极简金属超薄钱包', 'RV-CZD-03': 'Revea 智能钱包 13卡位+追踪器', 'RV-CZD-04': 'Revea 智能钱包 14卡位+追踪器（A）', 'RV-CZD-05': 'Revea 智能钱包 14卡位+追踪器（B）', 'RV-CZD-06': 'Revea 高级钱包（带零钱袋）', 'RV-KMR-01': '透明尺子腰带', 'RV-KMR-02': '蝙蝠侠扣黑色腰带', 'RV-KMR-03': '英国国旗扣压纹腰带', 'RV-KMR-04': '白色抽象印花腰带（A）', 'RV-KMR-05': '白色抽象印花腰带（B）', 'RV-KMR-06': '黑色哥特链条腰带', 'RV-KMR-07': '白色哥特链条腰带', 'RV-CKM-01': '扑克牌打火机', 'RV-CKM-02': '骷髅打火机', 'RV-CKM-03': '十字架打火机', 'RV-CKM-04': '老虎打火机–银色', 'RV-CKM-05': '老虎打火机–金色', 'RV-CKM-06': '龙纹打火机（哥特）', 'RV-CKM-07': '龙打火机', 'RV-CKM-08': '蝎子打火机', 'RV-CKM-09': '绯红游戏打火机', 'RV-CKM-10': '幸运游戏打火机', 'RV-CKM-11': '手枪打火机', 'RV-CKM-12': '双枪打火机' };
-  const Z = {
-    'Çıkış': '退出', 'Stok paneli': '库存面板', 'Stok': '库存', 'Siparişler': '订单', 'Ciro & Kâr': '营收与利润', 'Ana sayfa': '首页',
-    'ürün': '产品', 'toplam adet': '总件数', 'toplam satış': '总销量', 'kritik stok (≤2)': '低库存 (≤2)',
-    'Tümü': '全部', 'Cüzdan': '钱包', 'Kemer': '腰带', 'Çakmak': '打火机', 'En çok satanlar': '畅销品', 'Kritik stok': '低库存', 'Liste': '列表', 'Kart': '卡片',
-    'Bu filtrede ürün yok.': '此筛选下没有产品。', "Etsy'deki tüm satışlara göre sıralı. Yeni siparişler her saat eklenir.": '按 Etsy 全部销量排序。新订单每小时更新。',
-    'Stok güncelle': '更新库存', 'Sayımı gir': '输入盘点数', 'Stok ekle': '增加库存', 'Stok düş': '减少库存', 'Adet': '数量', 'Not': '备注',
-    'Sayım düzeltmesi': '盘点修正', 'Stok yenileme': '补货', 'Hasarlı / iade': '损坏 / 退货', 'Diğer satış kanalı': '其他销售渠道', 'Diğer': '其他', 'Vazgeç': '取消', 'Kaydet': '保存',
-    'Son stok hareketleri': '最近库存变动', 'Zaman': '时间', 'SKU': 'SKU', 'Ürün': '产品', 'Değişim': '变动', 'Kaynak': '来源', 'Henüz hareket yok.': '暂无变动。',
-    'Elle': '手动', 'Kritik': '低', 'adet': '件', 'Değişiklik yok': '没有变化', 'Hızlı +1': '快速 +1', 'Eksik': '缺货', 'Hızlı −1': '快速 −1',
-    'REVEACO · Veriler yükleniyor…': 'REVEACO · 加载中…', 'REVEACO · Veriler yüklenemedi, sayfayı yenileyin.': 'REVEACO · 无法加载数据，请刷新。',
-    'Gönderilecek': '待发货', 'ödenmemiş toplam': '未付款总额', 'Güncel no': '最新单号', 'ilk no': '原单号', 'Ödendi': '已付款', 'Ödenmedi': '未付款', 'Fiyat': '价格', 'Fiyat (dolar)': '价格（美元）', 'Ödeme durumu': '付款状态', 'Fiyat kaydedildi': '价格已保存', 'Gönderim günü geçti': '已过发货日', 'Kargoya verildi': '已发货', 'Teslim edildi': '已送达', 'İade / iptal': '退款 / 取消', 'Tüm siparişler': '全部订单',
-    'Bugün gönderilmeli': '今天必须发货', 'Gönderildi': '已发货', 'Takip et': '追踪', 'Kopyala': '复制', 'Takip no kopyalandı': '已复制追踪号', 'Henüz takip no yok': '暂无追踪号', 'Takip no girilmemiş': '未填写追踪号', 'Kargo': '快递', 'Bu filtrede sipariş yok.': '此筛选下没有订单。',
-    'Kargo durumları 17track\'ten her saat güncellenir (gümrükte, yolda, dağıtımda, teslim edildi). Ayrıntılı geçmiş için "Takip et". En yeni sipariş en üstte. Siparişler Etsy, Amazon ve Craksi’den birkaç dakikada bir otomatik gelir.': '物流状态每小时从 17track 更新（清关、运输中、派送中、已送达）。点击“追踪”查看详情。最新订单在最上方。Etsy、Amazon 和 Craksi 的订单每几分钟自动更新。',
-    'Kargo bilgisi alındı': '已收到物流信息', 'Kargoya teslim edildi': '已揽收', 'Yola çıktı': '已出发', 'Varış ülkesine ulaştı': '已到达目的国', 'Gümrükte': '清关中', 'Gümrükten çıktı': '已清关', 'Gümrük bilgi istiyor': '海关需要信息', 'Yolda': '运输中', 'Bilgi bekleniyor': '等待信息', 'Teslim noktasında bekliyor': '待取件', 'Dağıtımda': '派送中', 'Teslim edilemedi': '投递失败', 'Sorun var': '异常', 'Takip süresi doldu': '追踪已过期', 'Takip edilemiyor': '无法追踪',
-    'Bugün': '今天', 'Dün': '昨天', 'Son 7 gün': '最近7天', 'Son 30 gün': '最近30天', 'Bu ay': '本月', 'Net kâr': '净利润', 'Ciro': '营收', 'Ürün maliyeti': '产品成本', 'Kargo maliyeti': '运费成本', 'Etsy kesintileri': 'Etsy 费用', 'tahmini': '估算', 'Reklam harcaması': '广告支出', 'Ortalama sipariş': '平均订单', 'ciroya katılmadı': '未计入营收',
-    'Günlük ciro ve kâr': '每日营收和利润', 'Net kâr (reklam dahil)': '净利润（含广告）', 'Bu dönemde sipariş yok.': '此期间没有订单。', 'Ürün bazında kâr ve reklam': '按产品的利润和广告', 'Maliyet + kargo + kesinti': '成本 + 运费 + 费用', 'Reklam': '广告', 'Reklam satışı': '广告销售', 'ROAS': 'ROAS', 'Toplam': '合计', 'GENEL': '通用', 'Ürüne bağlanmamış reklam': '未关联产品的广告',
-    'Reklam harcaması gir': '添加广告支出', 'Tarih': '日期', 'Harcama': '支出', 'Para birimi': '货币', 'Reklamdan gelen satış ($, isteğe bağlı)': '广告带来的销售（$，可选）', 'Ekle': '添加', 'Genel (tüm ürünler)': '通用（全部产品）', 'Tüm ürünler': '全部产品', 'Girilen': '录入', 'Sil': '删除', 'Silindi': '已删除', 'Silinemedi': '无法删除', 'Kaydedilemedi': '无法保存',
-    'Maliyet, kargo, kur ve Etsy kesinti ayarları': '成本、运费、汇率和 Etsy 费用设置', 'Ayarları kaydet': '保存设置', 'Ayarlar kaydedildi': '设置已保存',
-    'Kemer (çakmaksız)': '腰带（无打火机）', 'Çakmaklı kemer': '打火机腰带', 'Cüzdan (takip cihazsız)': '钱包（无追踪器）', 'Cüzdan (takip cihazlı)': '钱包（带追踪器）', 'Kargo, 1 ürünlü sipariş ($)': '运费，1件订单（$）', 'Kargo, 2 ürünlü sipariş ($)': '运费，2件订单（$）', '1 $ kaç yuan': '1$ 兑人民币', '1 $ kaç TL': '1$ 兑土耳其里拉', '1 $ kaç euro': '1$ 兑欧元', 'Etsy işlem ücreti oranı': 'Etsy 交易费率', 'Ödeme işleme oranı': '支付处理费率', 'Ödeme işleme sabit ($)': '支付处理固定费（$）', 'İlan yenileme, ürün başı ($)': '每件商品上架续期费（$）', "Takip cihazlı cüzdan SKU'ları": '带追踪器钱包的 SKU',
-    'Ürün adı veya SKU ara': '搜索产品名或 SKU', 'Sipariş no, müşteri, takip no veya ürün ara': '搜索订单号、客户、追踪号或产品', 'Ara': '搜索', 'Görünüm': '视图', 'Sipariş ara': '搜索订单', '1 azalt': '减 1', '1 artır': '加 1', 'Stok gir': '输入库存',
-  };
-  const ZRX = [
-    [/^(\d+) satış( · Amazon)?$/, '已售 $1$2'], [/^(\d+) sipariş · (\d+) adet$/, '$1 个订单 · $2 件'], [/^Şu an (\d+) adet$/, '当前 $1 件'], [/^(\d+) → (\d+) adet$/, '$1 → $2 件'],
-    [/^([A-Z0-9-]+): (\d+) adet$/, '$1：$2 件'], [/^Marj %(.+)$/, '利润率 $1%'], [/^(.+) gönderildi · (\d+) gündür yolda$/, '$1 已发货 · 运输 $2 天'], [/^(.+) gönderildi$/, '$1 已发货'],
-    [/^(\d+) gün gecikti \(son gün (.+)\)$/, '已延迟 $1 天（截止 $2）'], [/^Son gönderim (.+) · (\d+) gün kaldı$/, '最晚发货 $1 · 剩 $2 天'], [/^Etsy \+ Amazon \+ Craksi · Son sipariş kontrolü: (.+)$/, 'Etsy + Amazon + Craksi · 最近订单检查：$1'], [/^Etsy sipariş #(\d+)$/, 'Etsy 订单 #$1'],
-  ];
-  let ZN = [];
-  function trZ(s) {
-    const t = s.trim(); if (!t) return null;
-    let r = Z[t];
-    if (r == null) for (const [re, rep] of ZRX) if (re.test(t)) { r = t.replace(re, rep); break; }
-    if (r == null) { let x = t; for (const [a, b] of ZN) if (x.includes(a)) x = x.split(a).join(b); if (x !== t) r = x; }
-    return r == null ? null : s.replace(t, () => r);
-  }
-  function zNode(n) {
-    if (n.nodeType === 3) { if (n.parentNode && /^(SCRIPT|STYLE|CODE)$/.test(n.parentNode.nodeName)) return; const v = trZ(n.nodeValue); if (v != null && v !== n.nodeValue) n.nodeValue = v; return; }
-    if (n.nodeType !== 1 || /^(SCRIPT|STYLE)$/.test(n.nodeName) || n.closest?.('#vHome')) return;
-    for (const a of ['placeholder', 'aria-label', 'title']) { if (!n.hasAttribute(a)) continue; const v = trZ(n.getAttribute(a)); if (v != null && v !== n.getAttribute(a)) n.setAttribute(a, v); }
-    for (const c of n.childNodes) zNode(c);
-  }
-  if (lang === 'zh') {
-    new MutationObserver((ms) => { for (const m of ms) { if (m.type === 'characterData') zNode(m.target); else for (const a of m.addedNodes) zNode(a); } })
-      .observe(document.body, { childList: true, subtree: true, characterData: true });
-    zNode(document.body);
-  }
+  const ZH_NAMES = window.REVEA_ZH_NAMES || {}; // çeviri motoru: i18n.js
 
   /* ---------- Dil düğmeleri (TR / EN / 中文) ---------- */
   const sw = $('#langSw');
@@ -62,16 +16,6 @@
   }
   const markLang = () => { for (const b of document.querySelectorAll('#langSw button')) b.setAttribute('aria-pressed', String(b.dataset.l === lang)); };
   markLang();
-  sw && sw.addEventListener('click', (e) => {
-    const b = e.target.closest('button'); if (!b) return;
-    const next = b.dataset.l; if (next === lang) return;
-    const wasZh = lang === 'zh';
-    try { localStorage.setItem('stokLang', next); } catch (_) {}
-    lang = next;
-    if (next === 'zh' || wasZh) { setTimeout(() => location.reload(), 30); return; }
-    markLang(); renderHome(); renderName();
-  });
-
   /* ---------- İsim ekranı ---------- */
   let NAME = '';
   try { NAME = localStorage.getItem('reveaName') || ''; } catch (_) {}
@@ -390,7 +334,7 @@
   (async () => {
     const db = await window.reveaUse('db');
     if (!db) return;
-    db.collection('products').onSnapshot((s) => { products = s.docs.map((d) => ({ ...d.data(), sku: d.data().sku || d.id })); ZN = products.filter((p) => ZH_NAMES[p.sku] && p.name).map((p) => [p.name, ZH_NAMES[p.sku]]).sort((x, y) => y[0].length - x[0].length); if (lang === 'zh') zNode(document.body); renderHome(); }, () => {});
+    db.collection('products').onSnapshot((s) => { products = s.docs.map((d) => ({ ...d.data(), sku: d.data().sku || d.id })); renderHome(); }, () => {});
     db.collection('orders').onSnapshot((s) => { orders = s.docs.map((d) => d.data()); renderHome(); }, () => {});
     db.collection('opay').onSnapshot((s) => { opays = s.docs.map((d) => d.data()); renderHome(); }, () => {});
     db.collection('ads').onSnapshot((s) => { ads = s.docs.map((d) => d.data()); renderHome(); }, () => {});
