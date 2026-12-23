@@ -1,0 +1,2 @@
+-- Canlıda uygulandı: private.track_push_notes() — girilemeyen güncel takip numarasını sipariş notuna ekler (her gün 20.55, cron: revea-track-push-notes).
+-- Tam tanım veritabanında: select pg_get_functiondef('private.track_push_notes'::regproc);
