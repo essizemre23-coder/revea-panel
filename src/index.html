@@ -560,7 +560,7 @@ function riskOf(o){
   if(R.length)return{lvl:'risk',why:R,act,ds};
   return null;
 }
-const payOpen=st=>st[0]==='prep'||st[0]==='late';
+const payOpen=st=>st[0]!=='ref'; // iade/iptal dışındaki her siparişte görünür (kargolanınca da kalır)
 const amtTxt=v=>v==null||v===''?'':(+v).toFixed(2).replace('.',lang==='en'?'.':',');
 function payRow(o,st){
   const badge=`<span class="badge2">${esc(st[1])}</span>`,k=nid(o),p=opay[k];
