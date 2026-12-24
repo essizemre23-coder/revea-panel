@@ -15,15 +15,15 @@
 <link rel="apple-touch-icon" href="icon.svg">
 <script>
 // Sürüm: her yayında burayı ve sw.js'teki numarayı birlikte artır (?v= değerleri de aynı numara)
-window.REVEA_V=23;
+window.REVEA_V=24;
 // Eski vercel.app adresinden açılırsa yeni adrese geçir (anahtar varsa giriş açık kalır)
 if(/^revea-panel\.vercel\.app$/.test(location.hostname)){let k='';try{k=localStorage.getItem('reveaKey')||''}catch(_){}location.replace('https://panel.revea.life'+(k?'/k/'+k+'/':location.pathname)+location.hash)}
 </script>
 <link rel="preload" href="/vendor/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<script src="/vendor/supabase-2.45.4.js?v=23"></script>
-<script src="/config.js?v=23"></script>
-<script src="/db.js?v=23"></script>
-<script src="/i18n.js?v=23"></script>
+<script src="/vendor/supabase-2.45.4.js?v=24"></script>
+<script src="/config.js?v=24"></script>
+<script src="/db.js?v=24"></script>
+<script src="/i18n.js?v=24"></script>
 <style>
 @font-face{font-family:Inter;font-style:normal;font-display:swap;font-weight:100 900;src:url(/vendor/inter-latin-ext-wght-normal.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
 @font-face{font-family:Inter;font-style:normal;font-display:swap;font-weight:100 900;src:url(/vendor/inter-latin-wght-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
@@ -541,7 +541,7 @@ function renderLog(docs){
 let orders=[],ofilt='all',oq='',och='all';
 let opay={}; // sipariş ödeme durumu: {paid,amount}
 let onotes={},noteEdit=null,noteDraft='';
-let oaddr={},addrEdit=null,addrDraft='';const addrOpen=new Set(); // teslimat adresleri (addr fonksiyonu doldurur)
+let oaddr={},addrEdit=null,addrDraft='',addrCt=false;const addrOpen=new Set(); // teslimat adresleri (addr fonksiyonu doldurur)
 const nid=o=>window.isAmz(o)?'amz-'+o.receipt_id:window.isShp(o)?'shp-'+String(o.receipt_id).replace(/^CRK-/,''):String(o.receipt_id);
 const DAY=86400,LATE_DAYS=18; // kargoda bu kadar gün dolmadan süre yüzünden gecikme sayılmaz
 const dstr=s=>s?new Date(s*1000).toLocaleDateString(LOC(),{day:'2-digit',month:'short'}):'–';
@@ -598,10 +598,11 @@ const addrText=(k,a)=>[...(a.manual?[a.text]:[a.name,...addrLines(a)]),...addrIn
 const addrOk=a=>!!(a&&(a.full||a.manual));
 function addrBox(o,st,url){
   const k=nid(o),a=oaddr[k],open=st[0]==='prep'||st[0]==='late';
+  if(addrEdit===k&&addrCt)return`<textarea data-k="${esc(k)}" aria-label="Telefon ve e-posta" placeholder="Telefonu ve e-postayı buraya yapıştır">${esc(addrDraft)}</textarea><div class="bs"><button class="cp" data-csave="${esc(k)}">Kaydet</button><button data-acancel="1">Vazgeç</button></div>`;
   if(addrEdit===k)return`<textarea data-k="${esc(k)}" aria-label="Teslimat adresi" placeholder="Adresi buraya yapıştır">${esc(addrDraft)}</textarea><div class="bs"><button class="cp" data-asave="${esc(k)}">Kaydet</button><button data-acancel="1">Vazgeç</button></div>`;
   if(addrOk(a)){
     if(!open&&!addrOpen.has(k))return`<button data-aopen="${esc(k)}">🏠 Adresi göster</button>`;
-    return`<div class="oadB">${a.manual?'':`<code class="nm">${esc(a.name)}</code>`}<code>${esc(addrLines(a).join('\n'))}</code><code class="in">${esc(addrInfo(k,a).join('\n'))}</code>${a.manual?'':[a.phone?'':'Telefon verilmedi',a.email?'':'E-posta verilmedi'].filter(Boolean).map(x=>`<small>${x}</small>`).join('')}</div><div class="bs"><button class="cp" data-acopy="${esc(k)}">Tümünü kopyala</button>${a.manual&&open?`<button data-aedit="${esc(k)}">Düzelt</button>`:''}${open?'':`<button data-aopen="${esc(k)}">Gizle</button>`}</div>`;
+    return`<div class="oadB">${a.manual?'':`<code class="nm">${esc(a.name)}</code>`}<code>${esc(addrLines(a).join('\n'))}</code><code class="in">${esc(addrInfo(k,a).join('\n'))}</code>${a.manual?'':[a.phone?'':'Telefon eklenmedi',a.email||window.isAmz(o)?'':'E-posta eklenmedi'].filter(Boolean).map(x=>`<small>${x}</small>`).join('')}</div><div class="bs"><button class="cp" data-acopy="${esc(k)}">Tümünü kopyala</button>${a.manual&&open?`<button data-aedit="${esc(k)}">Düzelt</button>`:''}${!a.manual&&open&&!window.isMkt(o)&&!(a.phone&&a.email)?`<a href="${esc(url)}" target="_blank" rel="noopener">Etsy'de aç</a><button data-aphone="${esc(k)}">Telefon ekle</button>`:''}${open?'':`<button data-aopen="${esc(k)}">Gizle</button>`}</div>`;
   }
   if(!open)return'';
   const amz=window.isAmz(o),shp=window.isShp(o);
@@ -720,8 +721,16 @@ $('#olist').addEventListener('click',async e=>{
   const b=e.target.closest('.oad button');if(!b)return;const d=b.dataset;
   if(d.acopy){const x=addrText(d.acopy,oaddr[d.acopy]);try{await navigator.clipboard.writeText(x);toast('Adres ve iletişim bilgisi kopyalandı')}catch(_){toast('Kopyalanamadı, adresi seçip kopyala')}return}
   if(d.aopen){addrOpen.has(d.aopen)?addrOpen.delete(d.aopen):addrOpen.add(d.aopen);renderOrders();return}
-  if(d.aedit){addrEdit=d.aedit;addrDraft=(oaddr[d.aedit]||{}).text||'';renderOrders();const i=document.querySelector('.oad textarea');if(i)i.focus();return}
-  if(d.acancel){addrEdit=null;addrDraft='';renderOrders();return}
+  if(d.aphone){const a=oaddr[d.aphone]||{};addrEdit=d.aphone;addrCt=true;addrDraft=[a.phone,a.email].filter(Boolean).join('\n');renderOrders();const i=document.querySelector('.oad textarea');if(i)i.focus();return}
+  if(d.aedit){addrCt=false;addrEdit=d.aedit;addrDraft=(oaddr[d.aedit]||{}).text||'';renderOrders();const i=document.querySelector('.oad textarea');if(i)i.focus();return}
+  if(d.acancel){addrCt=false;addrEdit=null;addrDraft='';renderOrders();return}
+  if(d.csave){const k=d.csave,m=(addrDraft.match(/[^\s<>:,;]+@[^\s<>:,;]+\.[^\s<>:,;]+/)||[''])[0].slice(0,120),
+      ph=(addrDraft.replace(m,' ').match(/\+?\(?\d[\d\s().-]{5,}\d(\s*(ext\.?|x)\s*\d+)?/i)||[''])[0].trim().slice(0,40);
+    if(!m&&!ph){toast('Geçerli bir telefon ya da e-posta yaz');return}
+    if(!db){toast('Veritabanına bağlanılamadı');return}
+    b.disabled=true;
+    try{const v={...(oaddr[k]||{}),phone:ph,email:m};await db.doc('oaddr/'+k).set(v);oaddr[k]=v;addrEdit=null;addrDraft='';addrCt=false;renderOrders();toast('İletişim bilgisi kaydedildi')}catch(_){toast('Kaydedilemedi');b.disabled=false}
+    return}
   if(!d.asave)return;const k=d.asave,txt=addrDraft.trim().slice(0,600);
   if(!db){toast('Veritabanına bağlanılamadı');return}
   b.disabled=true;
@@ -846,7 +855,7 @@ addEventListener('hashchange',route);route();applyLang();
 </script>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 <style>@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:8px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mute)}.stack td:empty{display:none}}</style>
-<script src="/auth.js?v=23"></script>
+<script src="/auth.js?v=24"></script>
 <script>
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 // Yeni sürüm denetimi: açılışta, uygulamaya dönünce ve 10 dakikada bir. Yazı yazılmıyorsa kendiliğinden yenilenir.

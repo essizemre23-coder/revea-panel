@@ -32,7 +32,7 @@ async function etsy(o: any) {
   });
   if (!r.ok) throw new Error("Etsy " + r.status);
   const j = await r.json();
-  return { name: s(j.name), l1: s(j.first_line), l2: s(j.second_line), city: s(j.city), state: s(j.state), zip: s(j.zip), cc: s(j.country_iso), phone: "", email: s(j.buyer_email), note: s(j.message_from_buyer).slice(0, 500) }; // Etsy telefon vermez
+  return { name: s(j.name), l1: s(j.first_line), l2: s(j.second_line), city: s(j.city), state: s(j.state), zip: s(j.zip), cc: s(j.country_iso), phone: "", email: s(j.buyer_email), note: s(j.message_from_buyer).slice(0, 500) }; // Etsy API telefon alanı içermez, e-posta ayrı onay ister
 }
 async function shopify(o: any) {
   const r = await fetch("https://xc17un-cd.myshopify.com/admin/api/2026-10/graphql.json", {
@@ -84,7 +84,8 @@ Deno.serve(async (req) => {
         const full = !!(a.name && a.l1 && a.city);
         // Eldeki tam adresi eksikle değiştirme
         const keep = c?.full && !full;
-        const data = { ...(keep ? c : { ...a, full }), v: V, channel: ch, order: path.slice(6), src_updated: o.updated || 0, ts: Date.now() };
+        const data = { ...(keep ? c : { ...a, phone: a.phone || c?.phone || "", email: a.email || c?.email || "", full }), v: V, // elle eklenen telefon/e-posta korunur
+          channel: ch, order: path.slice(6), src_updated: o.updated || 0, ts: Date.now() };
         // Araya elle kayıt girdiyse üzerine yazma
         const { error } = cur
           ? await sb.from("docs").update({ data }).eq("path", path).eq("version", cur.version)
