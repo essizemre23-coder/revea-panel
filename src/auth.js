@@ -203,7 +203,7 @@
     if (!opened) {
       opened = true; window.__reveaDbReady();
       const files = ['home.js', 'ship.js', 'report.js', 'tasks.js'];
-      if (data.role === 'owner') files.push('people.js');
+      if (data.role === 'owner') files.push('people.js', 'reports.js');
       for (const f of files) { const hs = document.createElement('script'); hs.async = false; hs.src = '/' + f + '?v=' + window.REVEA_V; document.body.appendChild(hs); }
     }
   }
