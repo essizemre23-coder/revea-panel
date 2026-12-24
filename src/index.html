@@ -15,15 +15,15 @@
 <link rel="apple-touch-icon" href="icon.svg">
 <script>
 // Sürüm: her yayında burayı ve sw.js'teki numarayı birlikte artır (?v= değerleri de aynı numara)
-window.REVEA_V=21;
+window.REVEA_V=22;
 // Eski vercel.app adresinden açılırsa yeni adrese geçir (anahtar varsa giriş açık kalır)
 if(/^revea-panel\.vercel\.app$/.test(location.hostname)){let k='';try{k=localStorage.getItem('reveaKey')||''}catch(_){}location.replace('https://panel.revea.life'+(k?'/k/'+k+'/':location.pathname)+location.hash)}
 </script>
 <link rel="preload" href="/vendor/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<script src="/vendor/supabase-2.45.4.js?v=21"></script>
-<script src="/config.js?v=21"></script>
-<script src="/db.js?v=21"></script>
-<script src="/i18n.js?v=21"></script>
+<script src="/vendor/supabase-2.45.4.js?v=22"></script>
+<script src="/config.js?v=22"></script>
+<script src="/db.js?v=22"></script>
+<script src="/i18n.js?v=22"></script>
 <style>
 @font-face{font-family:Inter;font-style:normal;font-display:swap;font-weight:100 900;src:url(/vendor/inter-latin-ext-wght-normal.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
 @font-face{font-family:Inter;font-style:normal;font-display:swap;font-weight:100 900;src:url(/vendor/inter-latin-wght-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
@@ -281,6 +281,19 @@ td.d{font-weight:700;white-space:nowrap}
 .payA input::placeholder{color:var(--mute);font-weight:600}
 .payA:focus-within{outline:3px solid #4d7cff;outline-offset:1px}
 @media(min-width:1101px){.or{grid-template-columns:140px minmax(0,1fr) 360px 230px}}
+.oad{font-size:13px;min-width:0;display:grid;gap:6px;justify-items:start}
+.oad:empty{display:none}
+.oadB{width:100%;border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:8px 10px;line-height:1.4;color:var(--ink);overflow-wrap:anywhere}
+.oadB code{display:block;font:inherit;white-space:pre-line;user-select:text}
+.oadB code.nm{font-weight:800;font-size:14px}
+.oadB.miss{border-style:dashed;color:var(--mute)}
+.oad .bs{display:flex;gap:6px;flex-wrap:wrap}
+.oad button,.oad a{border:1px solid var(--line);background:var(--panel);border-radius:8px;min-height:34px;padding:0 10px;font-size:13px;font-weight:700;color:var(--ink);text-decoration:none;display:inline-flex;align-items:center;cursor:pointer}
+.oad button.cp{background:var(--navy);border-color:var(--navy);color:#fff}
+.oad textarea{width:100%;min-height:104px;border:1px solid var(--line);border-radius:9px;padding:8px 10px;background:var(--bg);color:var(--ink);font:inherit;font-size:16px;resize:vertical}
+@media(min-width:1300px){.or{grid-template-columns:132px minmax(0,1fr) 250px 350px 220px}.oad:empty{display:grid}}
+@media(max-width:1299px){.oad{grid-column:1/-1;order:3}.trk{order:4}.nbox,.ned,.rbox{order:5}}
+@media(min-width:1101px) and (max-width:1299px){.oad{order:4}.trk{order:0}}
 .trk{display:grid;gap:4px;font-size:13px}
 .trk code{font-size:13px;font-weight:600;word-break:break-all}
 .trk .row2{display:flex;gap:6px;flex-wrap:wrap}
@@ -526,6 +539,7 @@ function renderLog(docs){
 let orders=[],ofilt='all',oq='',och='all';
 let opay={}; // sipariş ödeme durumu: {paid,amount}
 let onotes={},noteEdit=null,noteDraft='';
+let oaddr={},addrEdit=null,addrDraft='';const addrOpen=new Set(); // teslimat adresleri (addr fonksiyonu doldurur)
 const nid=o=>window.isAmz(o)?'amz-'+o.receipt_id:window.isShp(o)?'shp-'+String(o.receipt_id).replace(/^CRK-/,''):String(o.receipt_id);
 const DAY=86400,LATE_DAYS=18; // kargoda bu kadar gün dolmadan süre yüzünden gecikme sayılmaz
 const dstr=s=>s?new Date(s*1000).toLocaleDateString(LOC(),{day:'2-digit',month:'short'}):'–';
@@ -574,6 +588,24 @@ function riskOf(o){
   if(R.length)return{lvl:'risk',why:R,act,ds};
   return null;
 }
+const ctry=c=>{try{return new Intl.DisplayNames(['en'],{type:'region'}).of(c)}catch(_){return c||''}};
+// Kopyalanan ve ekranda görünen adres aynı: kargo formuna yazılacağı için her dilde özgün haliyle kalır
+function addrLines(a){return a.manual?[a.text]:[a.l1,a.l2,[a.city,[a.state,a.zip].filter(Boolean).join(' ')].filter(Boolean).join(', '),ctry(a.cc),a.phone].filter(Boolean)}
+const addrText=a=>(a.manual?[a.text]:[a.name,...addrLines(a)]).join('\n');
+const addrOk=a=>!!(a&&(a.full||a.manual));
+function addrBox(o,st,url){
+  const k=nid(o),a=oaddr[k],open=st[0]==='prep'||st[0]==='late';
+  if(addrEdit===k)return`<textarea data-k="${esc(k)}" aria-label="Teslimat adresi" placeholder="Adresi buraya yapıştır">${esc(addrDraft)}</textarea><div class="bs"><button class="cp" data-asave="${esc(k)}">Kaydet</button><button data-acancel="1">Vazgeç</button></div>`;
+  if(addrOk(a)){
+    if(!open&&!addrOpen.has(k))return`<button data-aopen="${esc(k)}">🏠 Adresi göster</button>`;
+    return`<div class="oadB">${a.manual?'':`<code class="nm">${esc(a.name)}</code>`}<code>${esc(addrLines(a).join('\n'))}</code></div><div class="bs"><button class="cp" data-acopy="${esc(k)}">Adresi kopyala</button>${a.manual&&open?`<button data-aedit="${esc(k)}">Düzelt</button>`:''}${open?'':`<button data-aopen="${esc(k)}">Gizle</button>`}</div>`;
+  }
+  if(!open)return'';
+  const amz=window.isAmz(o),shp=window.isShp(o);
+  if(!amz&&!shp)return'<div class="oadB miss"><span>Adres birkaç dakika içinde gelir</span></div>';
+  const part=a?[a.city,a.state,ctry(a.cc)].filter(Boolean).join(', '):'';
+  return`<div class="oadB miss">${part?`<code>${esc(part)}</code>`:''}<span>Açık adres henüz gelmedi</span></div><div class="bs"><a href="${esc(url)}" target="_blank" rel="noopener">${amz?"Amazon'da aç":"Shopify'da aç"}</a><button data-aedit="${esc(k)}">Adresi yapıştır</button></div>`;
+}
 const payOpen=st=>st[0]!=='ref'; // iade/iptal dışındaki her siparişte görünür (kargolanınca da kalır)
 const amtTxt=v=>v==null||v===''?'':(+v).toFixed(2).replace('.',lang==='en'?'.':',');
 function payRow(o,st){
@@ -619,19 +651,22 @@ function renderOrders(){
   const open=allEnr.filter(x=>x.st[0]==='prep'||x.st[0]==='late').length;$('#nOrdersBadge').textContent=open||'';
   if($('#vOrders').hidden)return; // liste yalnızca Siparişler açıkken çizilir
   const ql=oq.toLowerCase();
-  let list=enr.filter(({o,st})=>(ofilt==='all'||(ofilt==='risk'?!!riskOf(o):ofilt==='label'?!!labelOnly(o):ofilt==='prep'?(st[0]==='prep'||st[0]==='late'):st[0]===ofilt))&&(!ql||[o.receipt_id,o.buyer,o.city,o.country,(onotes[nid(o)]||{}).text||'',...(o.tracking||[]).flatMap(t=>[t.code,newNo(t)]),...(o.items||[]).map(i=>i.name+' '+i.sku)].join(' ').toLowerCase().includes(ql)));
+  let list=enr.filter(({o,st})=>(ofilt==='all'||(ofilt==='risk'?!!riskOf(o):ofilt==='label'?!!labelOnly(o):ofilt==='prep'?(st[0]==='prep'||st[0]==='late'):st[0]===ofilt))&&(!ql||[o.receipt_id,o.buyer,o.city,o.country,(onotes[nid(o)]||{}).text||'',oaddr[nid(o)]?addrText(oaddr[nid(o)]):'',...(o.tracking||[]).flatMap(t=>[t.code,newNo(t)]),...(o.items||[]).map(i=>i.name+' '+i.sku)].join(' ').toLowerCase().includes(ql)));
   if(ofilt==='label'){list.sort((a,b)=>(labelOnly(b.o).days-labelOnly(a.o).days))}else if(ofilt==='risk'){const rv=o=>{const r=riskOf(o);return r?(r.lvl==='krit'?0:1):2};list.sort((a,b)=>(rv(a.o)-rv(b.o))||((a.o.shipped_at||a.o.created||0)-(b.o.shipped_at||b.o.created||0)))}else list.sort((a,b)=>(b.o.created||0)-(a.o.created||0)); // en yeni sipariş en üstte
   const bySku=Object.fromEntries(items.map(p=>[p.sku,p]));
   const ae=document.activeElement,pf=ae&&ae.matches&&ae.matches('#olist input[data-amt]')?{k:ae.dataset.amt,v:ae.value,s:ae.selectionStart}:null; // fiyat yazılırken yenilenirse yazılan kaybolmasın
+  const af=ae&&ae.matches&&ae.matches('.oad textarea')?[ae.selectionStart,ae.selectionEnd]:null;
   $('#olist').innerHTML=list.length?list.map(({o,st})=>{
     const it=(o.items||[]).map(i=>{const p=bySku[i.sku];const im=p&&imgOk(pimg(p))?`<img src="${esc(pimg(p))}" alt="">`:'';return`<div>${im}<span>${esc(i.qty)}× ${esc(i.name)} <em>${esc(i.sku)}</em></span></div>`}).join('');
     const tr=(o.tracking||[]).filter(t=>t.code);
     const trk=tr.length?tr.map(t=>`<div><span>${esc(t.carrier||'Kargo')}</span><br><code>${esc(newNo(t)||t.code)}</code>${newNo(t)?`<br><small class="tdet"><span>Güncel no</span> · <span>ilk no</span>: ${esc(t.code)}</small>`:''}${t.status?`<br><span class="tst ${tcls(t.status)}">${esc(t.status)}${t.status_ts?' · '+esc(dstr(t.status_ts)):''}</span>${t.status_detail?`<br><small class="tdet">${esc(t.status_detail)}</small>`:''}`:''}</div><div class="row2"><a class="tb" href="${esc(trackUrl([newNo(t),t.track_code||t.code].filter(Boolean)))}" target="_blank" rel="noopener">Takip et</a><button data-copy="${esc(newNo(t)||t.code)}">Kopyala</button></div>`).join(''):(st[0]==='ship'?(window.isAmz(o)?'<span>Takip no Amazon\'da</span>':'<span>Takip no girilmemiş</span>'):'<span>Henüz takip no yok</span>');
     const opath=window.isAmz(o)?'orders/amz-'+o.receipt_id:window.isShp(o)?'orders/shp-'+String(o.receipt_id).replace(/^CRK-/,''):'orders/'+o.receipt_id;
     const sdur=(tr.length||st[0]==='ship'||st[0]==='done')?`<button class="sdur" data-path="${esc(opath)}">📍 Son durum</button><div class="sdres"></div>`:'';
+    const ourl=window.isAmz(o)?'https://sellercentral.amazon.com/orders-v3/order/'+encodeURIComponent(o.receipt_id):window.isShp(o)?'https://admin.shopify.com/store/xc17un-cd/orders/'+encodeURIComponent(o.shopify_id||''):'https://www.etsy.com/your/orders/sold?order_id='+encodeURIComponent(o.receipt_id);
     return`<div class="or s-${st[0]}">
-      <div class="oid"><a href="${window.isAmz(o)?'https://sellercentral.amazon.com/orders-v3/order/'+encodeURIComponent(o.receipt_id):window.isShp(o)?'https://admin.shopify.com/store/xc17un-cd/orders/'+encodeURIComponent(o.shopify_id||''):'https://www.etsy.com/your/orders/sold?order_id='+encodeURIComponent(o.receipt_id)}" target="_blank" rel="noopener">#${esc(o.receipt_id)}</a><span>${esc(dstr(o.created))} ${window.isAmz(o)?'<i class="chA">Amazon</i>':window.isShp(o)?'<i class="chC">Craksi</i>':'<i class="chE">Etsy</i>'}</span><span>${esc(o.currency==='USD'?'$':'')}${esc(Number(o.total||0).toFixed(2))}${o.currency&&o.currency!=='USD'?' '+esc(o.currency):''}</span></div>
+      <div class="oid"><a href="${esc(ourl)}" target="_blank" rel="noopener">#${esc(o.receipt_id)}</a><span>${esc(dstr(o.created))} ${window.isAmz(o)?'<i class="chA">Amazon</i>':window.isShp(o)?'<i class="chC">Craksi</i>':'<i class="chE">Etsy</i>'}</span><span>${esc(o.currency==='USD'?'$':'')}${esc(Number(o.total||0).toFixed(2))}${o.currency&&o.currency!=='USD'?' '+esc(o.currency):''}</span></div>
       <div class="oit">${it}</div>
+      <div class="oad">${addrBox(o,st,ourl)}</div>
       <div class="ob">${payRow(o,st)}<strong>${esc(o.buyer||'')}</strong><span>${esc([o.city,o.country].filter(Boolean).join(', '))}</span><span>${esc(dueText(o,st[0]))}</span></div>
       <div class="trk">${trk}${sdur}<button class="nbtn" data-note="${esc(nid(o))}">📝 ${onotes[nid(o)]?'Notu düzenle':'Not ekle'}</button></div>
       ${(()=>{const k=nid(o),n=onotes[k];if(noteEdit===k)return`<div class="ned" data-k="${esc(k)}"><textarea placeholder="Bu siparişle ilgili notun (alıcıyla konuşma, kargo firmasına başvuru, yeniden gönderim vb.)">${esc(noteDraft)}</textarea><div><button class="sv" data-nsave="${esc(k)}">Kaydet</button><button data-ncancel="1">Vazgeç</button>${n?`<button data-ndel="${esc(k)}">Notu sil</button>`:''}</div></div>`;return n&&n.text?`<div class="nbox">📝 ${esc(n.text)}<small>${esc(n.by||'')}${n.ts?' · '+esc(new Date(n.ts).toLocaleString(LOC(),{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})):''}</small></div>`:''})()}
@@ -639,6 +674,7 @@ function renderOrders(){
       ${(()=>{const r=riskOf(o);return r?`<div class="rbox r-${r.lvl}"><b>${r.lvl==='krit'?'⚠ KRİTİK':'⚠ Teslimat riski'}</b><ul>${r.why.map(w=>`<li>${esc(w)}</li>`).join('')}</ul>${r.act?`<span class="ract">Öneri: </span>${esc(r.act)}`:''}</div>`:''})()}
     </div>`}).join(''):'<p class="onote">Bu filtrede sipariş yok.</p>';
   if(pf){const i=document.querySelector(`#olist input[data-amt="${CSS.escape(pf.k)}"]`);if(i){i.value=pf.v;i.focus({preventScroll:true});i.setSelectionRange(pf.s,pf.s)}}
+  if(af){const i=document.querySelector('.oad textarea');if(i){i.focus({preventScroll:true});i.setSelectionRange(af[0],af[1])}}
 }
 $('#olist').addEventListener('click',async e=>{const b=e.target.closest('button[data-pay]');if(!b)return;
   const on=b.getAttribute('aria-checked')!=='true';b.setAttribute('aria-checked',on);b.querySelector('span').textContent=on?'Ödendi':'Ödenmedi';await savePay(b.dataset.pay,{paid:on})});
@@ -676,6 +712,22 @@ $('#olist').addEventListener('click',async e=>{
   }catch(_){toast('Kaydedilemedi');b.disabled=false}
 });
 $('#olist').addEventListener('click',async e=>{const b=e.target.closest('button[data-copy]');if(!b)return;try{await navigator.clipboard.writeText(b.dataset.copy);toast('Takip no kopyalandı')}catch(_){toast(b.dataset.copy)}});
+$('#olist').addEventListener('input',e=>{if(e.target.matches('.oad textarea'))addrDraft=e.target.value});
+$('#olist').addEventListener('click',async e=>{
+  const b=e.target.closest('.oad button');if(!b)return;const d=b.dataset;
+  if(d.acopy){const x=addrText(oaddr[d.acopy]);try{await navigator.clipboard.writeText(x);toast('Adres kopyalandı')}catch(_){toast('Kopyalanamadı, adresi seçip kopyala')}return}
+  if(d.aopen){addrOpen.has(d.aopen)?addrOpen.delete(d.aopen):addrOpen.add(d.aopen);renderOrders();return}
+  if(d.aedit){addrEdit=d.aedit;addrDraft=(oaddr[d.aedit]||{}).text||'';renderOrders();const i=document.querySelector('.oad textarea');if(i)i.focus();return}
+  if(d.acancel){addrEdit=null;addrDraft='';renderOrders();return}
+  if(!d.asave)return;const k=d.asave,txt=addrDraft.trim().slice(0,600);
+  if(!db){toast('Veritabanına bağlanılamadı');return}
+  b.disabled=true;
+  try{
+    if(txt){const v={manual:true,text:txt,order:k,ts:Date.now()};await db.doc('oaddr/'+k).set(v);oaddr[k]=v}
+    else if((oaddr[k]||{}).manual){await db.doc('oaddr/'+k).delete();delete oaddr[k]}
+    addrEdit=null;addrDraft='';renderOrders();toast(txt?'Adres kaydedildi':'Adres silindi');
+  }catch(_){toast('Kaydedilemedi');b.disabled=false}
+});
 /* ---- Ciro & Kâr ---- */
 const DEF_FIN={rates:{CNY:6.70,TRY:51.24,EUR:0.927},rates_date:'16.12.2026',cost:{kemer:{amt:19.8,cur:'CNY'},cakmak:{amt:28,cur:'CNY'},cuzdan:{amt:47,cur:'CNY'},cuzdan_takip:{amt:69,cur:'CNY'}},tracker_skus:['RV-CZD-03','RV-CZD-04','RV-CZD-05'],ship1:9.7,ship2:14.8,fee_tx:0.065,fee_pay_pct:0.03,fee_pay_fix:0.25,fee_listing:0.20,amz_wallet:0.15,amz_belt:0.17};
 let fin=DEF_FIN,finVer=null,ads=[],per='all',adsprod=null;
@@ -774,6 +826,7 @@ addEventListener('hashchange',route);route();applyLang();
   if(!db){clearTimeout(timer);$('#syncline').textContent='Veritabanına bağlanılamadı. Claude hesabınla giriş yapıp tekrar aç.';return}
   db.collection('orders').onSnapshot(s=>{orders=s.docs.map(d=>d.data());render();soon();renderFin()},()=>{});
   db.collection('opay').onSnapshot(s=>{opay=Object.fromEntries(s.docs.map(d=>[d.id,d.data()]));soon()},()=>{});
+  db.collection('oaddr').onSnapshot(s=>{oaddr=Object.fromEntries(s.docs.map(d=>[d.id,d.data()]));soon()},()=>{});
   db.collection('onotes').onSnapshot(s=>{onotes=Object.fromEntries(s.docs.map(d=>[d.id,d.data()]));soon()},()=>{});
   db.collection('ads').onSnapshot(s=>{ads=s.docs.map(d=>({...d.data(),id:d.id}));renderFin()},()=>{});
   db.doc('meta/tracking').onSnapshot(s=>{const k=s.exists&&s.data().api_key;$('#trkState').textContent=k?`Anahtar kayıtlı (…${String(k).slice(-4)}). ${s.data().last_check?'Son durum kontrolü: '+fmt(s.data().last_check):'İlk durum kontrolü bir sonraki saatlik çalışmada.'}`:'Anahtar kayıtlı değil.'},()=>{});
@@ -790,7 +843,7 @@ addEventListener('hashchange',route);route();applyLang();
 </script>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 <style>@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:8px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mute)}.stack td:empty{display:none}}</style>
-<script src="/auth.js?v=21"></script>
+<script src="/auth.js?v=22"></script>
 <script>
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 // Yeni sürüm denetimi: açılışta, uygulamaya dönünce ve 10 dakikada bir. Yazı yazılmıyorsa kendiliğinden yenilenir.

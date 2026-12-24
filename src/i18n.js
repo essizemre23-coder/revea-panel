@@ -26,6 +26,9 @@
   };
   // tr: [en, zh]
   const X = {
+    'Adresi kopyala': ['Copy address', '复制地址'], 'Adres kopyalandı': ['Address copied', '地址已复制'], '🏠 Adresi göster': ['🏠 Show address', '🏠 显示地址'], 'Gizle': ['Hide', '隐藏'], 'Düzelt': ['Edit', '修改'], 'Teslimat adresi': ['Delivery address', '收货地址'],
+    'Adresi yapıştır': ['Paste address', '粘贴地址'], 'Adresi buraya yapıştır': ['Paste the address here', '请在此粘贴地址'], 'Adres kaydedildi': ['Address saved', '地址已保存'], 'Adres silindi': ['Address deleted', '地址已删除'], 'Kopyalanamadı, adresi seçip kopyala': ['Could not copy, select the address and copy it', '复制失败，请选中地址后复制'],
+    'Adres birkaç dakika içinde gelir': ['The address arrives within a few minutes', '地址将在几分钟内显示'], 'Açık adres henüz gelmedi': ['Full address not available yet', '完整地址暂未获取'], "Amazon'da aç": ['Open in Amazon', '在 Amazon 打开'], "Shopify'da aç": ['Open in Shopify', '在 Shopify 打开'],
     'Teslimatta sorun': ['Delivery issues', '配送异常'], 'Kod var, kargoya verilmedi': ['Label created, not handed over', '已有单号，未交运'],
     'Not ekle': ['Add note', '添加备注'], 'Notu düzenle': ['Edit note', '编辑备注'], 'Notu sil': ['Delete note', '删除备注'], 'Not silindi': ['Note deleted', '备注已删除'], 'Not kaydedildi': ['Note saved', '备注已保存'],
     '📝 Not ekle': ['📝 Add note', '📝 添加备注'], '📝 Notu düzenle': ['📝 Edit note', '📝 编辑备注'], '📍 Son durum': ['📍 Latest status', '📍 最新状态'],
