@@ -7,7 +7,7 @@ const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SE
 const env = (k: string) => (Deno.env.get(k) || "").trim().replace(/^["']|["']$/g, "").replace(/^[A-Za-z0-9_]+\s*=\s*/, "").trim();
 const SETUP_KEY = Deno.env.get("SETUP_KEY")!;
 const AMZ = "https://sellingpartnerapi-na.amazon.com";
-const RETRY = 3 * 3600000, KEEP = 30 * 86400; // eksik adres 3 saatte bir yeniden sorulur
+const RETRY = 3 * 3600000, KEEP = 30 * 86400, V = 2, MAX = 40; // eksik adres 3 saatte bir yeniden sorulur
 const s = (v: any) => String(v ?? "").trim();
 
 async function kvToken(k: string) {
@@ -32,17 +32,17 @@ async function etsy(o: any) {
   });
   if (!r.ok) throw new Error("Etsy " + r.status);
   const j = await r.json();
-  return { name: s(j.name), l1: s(j.first_line), l2: s(j.second_line), city: s(j.city), state: s(j.state), zip: s(j.zip), cc: s(j.country_iso), phone: "" };
+  return { name: s(j.name), l1: s(j.first_line), l2: s(j.second_line), city: s(j.city), state: s(j.state), zip: s(j.zip), cc: s(j.country_iso), phone: "", email: s(j.buyer_email), note: s(j.message_from_buyer).slice(0, 500) }; // Etsy telefon vermez
 }
 async function shopify(o: any) {
   const r = await fetch("https://xc17un-cd.myshopify.com/admin/api/2026-10/graphql.json", {
     method: "POST", headers: { "content-type": "application/json", "x-shopify-access-token": await kvToken("shopify_access") },
-    body: JSON.stringify({ query: "query($id:ID!){order(id:$id){shippingAddress{name company address1 address2 city province zip countryCodeV2 phone}}}", variables: { id: "gid://shopify/Order/" + o.shopify_id } }),
+    body: JSON.stringify({ query: "query($id:ID!){order(id:$id){email phone note shippingAddress{name company address1 address2 city province zip countryCodeV2 phone}}}", variables: { id: "gid://shopify/Order/" + o.shopify_id } }),
   });
   if (!r.ok) throw new Error("Shopify " + r.status);
-  const j = await r.json(), a = j.data?.order?.shippingAddress; // izin verilmemiş alanlar boş gelir
+  const j = await r.json(), od = j.data?.order, a = od?.shippingAddress; // izin verilmemiş alanlar boş gelir
   if (!j.data?.order) throw new Error("Shopify " + JSON.stringify(j.errors || "").slice(0, 120));
-  return { name: s(a?.name), l1: s(a?.address1), l2: [s(a?.address2), s(a?.company)].filter(Boolean).join(", "), city: s(a?.city), state: s(a?.province), zip: s(a?.zip), cc: s(a?.countryCodeV2), phone: s(a?.phone) };
+  return { name: s(a?.name), l1: s(a?.address1), l2: [s(a?.address2), s(a?.company)].filter(Boolean).join(", "), city: s(a?.city), state: s(a?.province), zip: s(a?.zip), cc: s(a?.countryCodeV2), phone: s(a?.phone) || s(od.phone), email: s(od.email), note: s(od.note).slice(0, 500) };
 }
 let lwa = "";
 async function amazon(o: any) {
@@ -57,7 +57,7 @@ async function amazon(o: any) {
   const r = await fetch(AMZ + path, { headers: { "x-amz-access-token": tok } });
   if (!r.ok) throw new Error("Amazon " + r.status);
   const a = (await r.json()).payload?.ShippingAddress || {}; // "Direct-to-Consumer Shipping" rolü yoksa yalnızca şehir/eyalet gelir
-  return { name: s(a.Name), l1: s(a.AddressLine1), l2: [s(a.AddressLine2), s(a.AddressLine3)].filter(Boolean).join(", "), city: s(a.City), state: s(a.StateOrRegion), zip: s(a.PostalCode), cc: s(a.CountryCode), phone: s(a.Phone) };
+  return { name: s(a.Name), l1: s(a.AddressLine1), l2: [s(a.AddressLine2), s(a.AddressLine3)].filter(Boolean).join(", "), city: s(a.City), state: s(a.StateOrRegion), zip: s(a.PostalCode), cc: s(a.CountryCode), phone: s(a.Phone), email: "", note: "" };
 }
 
 Deno.serve(async (req) => {
@@ -67,19 +67,24 @@ Deno.serve(async (req) => {
   try {
     const orders = await rows("orders"), have = new Map((await rows("oaddr")).map((r: any) => [r.path, r]));
     const nowS = Date.now() / 1000, byKey = new Map(orders.map((r: any) => ["oaddr/" + r.path.slice(7), r.data]));
+    let done = 0;
     for (const [path, o] of byKey) {
-      const closed = o.is_shipped || o.refunded || o.closed || /refund|cancel/i.test(o.status || "");
-      if (closed || o.status === "Pending") continue;
+      if (o.refunded || o.closed || o.status === "Pending" || /refund|cancel/i.test(o.status || "")) continue;
+      // Kargolananlar: son 30 gün, bir kez. Amazon kargolanan siparişte açık adres vermez.
+      if (o.is_shipped && (o.channel === "amazon" || (o.shipped_at || 0) < nowS - KEEP + 86400)) continue;
       const cur: any = have.get(path), c = cur?.data;
       if (c?.manual) continue;
-      if (c && c.src_updated === (o.updated || 0) && (c.full || Date.now() - c.ts < RETRY)) continue;
-      if (c && !c.full && Date.now() - c.ts < 600000) continue;
+      if (o.is_shipped && c?.v === V) continue;
+      if (c && c.v === V && c.src_updated === (o.updated || 0) && (c.full || Date.now() - c.ts < RETRY)) continue;
+      if (c && c.v === V && !c.full && Date.now() - c.ts < 600000) continue;
+      if (++done > MAX) break; // kalanlar bir sonraki çalışmada
       try {
         const ch = o.channel || "etsy";
         const a = ch === "amazon" ? await amazon(o) : ch === "shopify" ? await shopify(o) : await etsy(o);
         const full = !!(a.name && a.l1 && a.city);
-        if (c?.full && !full) continue; // eldeki tam adresi eksikle değiştirme
-        const data = { ...a, full, channel: ch, order: path.slice(6), src_updated: o.updated || 0, ts: Date.now() };
+        // Eldeki tam adresi eksikle değiştirme
+        const keep = c?.full && !full;
+        const data = { ...(keep ? c : { ...a, full }), v: V, channel: ch, order: path.slice(6), src_updated: o.updated || 0, ts: Date.now() };
         // Araya elle kayıt girdiyse üzerine yazma
         const { error } = cur
           ? await sb.from("docs").update({ data }).eq("path", path).eq("version", cur.version)
@@ -87,7 +92,7 @@ Deno.serve(async (req) => {
         if (error && error.code !== "23505") throw error;
         full ? rep.full++ : rep.partial++;
       } catch (e) { rep.errors.push(path.slice(6) + ": " + String((e as Error).message || e).slice(0, 120)); }
-      await new Promise((r) => setTimeout(r, 400));
+      await new Promise((r) => setTimeout(r, 250));
     }
     for (const path of have.keys()) {
       const o: any = byKey.get(path);

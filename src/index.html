@@ -15,15 +15,15 @@
 <link rel="apple-touch-icon" href="icon.svg">
 <script>
 // Sürüm: her yayında burayı ve sw.js'teki numarayı birlikte artır (?v= değerleri de aynı numara)
-window.REVEA_V=22;
+window.REVEA_V=23;
 // Eski vercel.app adresinden açılırsa yeni adrese geçir (anahtar varsa giriş açık kalır)
 if(/^revea-panel\.vercel\.app$/.test(location.hostname)){let k='';try{k=localStorage.getItem('reveaKey')||''}catch(_){}location.replace('https://panel.revea.life'+(k?'/k/'+k+'/':location.pathname)+location.hash)}
 </script>
 <link rel="preload" href="/vendor/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<script src="/vendor/supabase-2.45.4.js?v=22"></script>
-<script src="/config.js?v=22"></script>
-<script src="/db.js?v=22"></script>
-<script src="/i18n.js?v=22"></script>
+<script src="/vendor/supabase-2.45.4.js?v=23"></script>
+<script src="/config.js?v=23"></script>
+<script src="/db.js?v=23"></script>
+<script src="/i18n.js?v=23"></script>
 <style>
 @font-face{font-family:Inter;font-style:normal;font-display:swap;font-weight:100 900;src:url(/vendor/inter-latin-ext-wght-normal.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
 @font-face{font-family:Inter;font-style:normal;font-display:swap;font-weight:100 900;src:url(/vendor/inter-latin-wght-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
@@ -286,6 +286,8 @@ td.d{font-weight:700;white-space:nowrap}
 .oadB{width:100%;border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:8px 10px;line-height:1.4;color:var(--ink);overflow-wrap:anywhere}
 .oadB code{display:block;font:inherit;white-space:pre-line;user-select:text}
 .oadB code.nm{font-weight:800;font-size:14px}
+.oadB code.in{margin-top:6px;padding-top:6px;border-top:1px solid var(--line)}
+.oadB small{display:block;color:var(--mute);font-size:12px}
 .oadB.miss{border-style:dashed;color:var(--mute)}
 .oad .bs{display:flex;gap:6px;flex-wrap:wrap}
 .oad button,.oad a{border:1px solid var(--line);background:var(--panel);border-radius:8px;min-height:34px;padding:0 10px;font-size:13px;font-weight:700;color:var(--ink);text-decoration:none;display:inline-flex;align-items:center;cursor:pointer}
@@ -590,15 +592,16 @@ function riskOf(o){
 }
 const ctry=c=>{try{return new Intl.DisplayNames(['en'],{type:'region'}).of(c)}catch(_){return c||''}};
 // Kopyalanan ve ekranda görünen adres aynı: kargo formuna yazılacağı için her dilde özgün haliyle kalır
-function addrLines(a){return a.manual?[a.text]:[a.l1,a.l2,[a.city,[a.state,a.zip].filter(Boolean).join(' ')].filter(Boolean).join(', '),ctry(a.cc),a.phone].filter(Boolean)}
-const addrText=a=>(a.manual?[a.text]:[a.name,...addrLines(a)]).join('\n');
+function addrLines(a){return a.manual?[a.text]:[a.l1,a.l2,[a.city,[a.state,a.zip].filter(Boolean).join(' ')].filter(Boolean).join(', '),ctry(a.cc)].filter(Boolean)}
+const addrInfo=(k,a)=>['Order: #'+k.replace(/^amz-/,'').replace(/^shp-/,'CRK-'),a.phone&&'Phone: '+a.phone,a.email&&'Email: '+a.email,a.note&&'Note: '+a.note].filter(Boolean);
+const addrText=(k,a)=>[...(a.manual?[a.text]:[a.name,...addrLines(a)]),...addrInfo(k,a)].join('\n');
 const addrOk=a=>!!(a&&(a.full||a.manual));
 function addrBox(o,st,url){
   const k=nid(o),a=oaddr[k],open=st[0]==='prep'||st[0]==='late';
   if(addrEdit===k)return`<textarea data-k="${esc(k)}" aria-label="Teslimat adresi" placeholder="Adresi buraya yapıştır">${esc(addrDraft)}</textarea><div class="bs"><button class="cp" data-asave="${esc(k)}">Kaydet</button><button data-acancel="1">Vazgeç</button></div>`;
   if(addrOk(a)){
     if(!open&&!addrOpen.has(k))return`<button data-aopen="${esc(k)}">🏠 Adresi göster</button>`;
-    return`<div class="oadB">${a.manual?'':`<code class="nm">${esc(a.name)}</code>`}<code>${esc(addrLines(a).join('\n'))}</code></div><div class="bs"><button class="cp" data-acopy="${esc(k)}">Adresi kopyala</button>${a.manual&&open?`<button data-aedit="${esc(k)}">Düzelt</button>`:''}${open?'':`<button data-aopen="${esc(k)}">Gizle</button>`}</div>`;
+    return`<div class="oadB">${a.manual?'':`<code class="nm">${esc(a.name)}</code>`}<code>${esc(addrLines(a).join('\n'))}</code><code class="in">${esc(addrInfo(k,a).join('\n'))}</code>${a.manual?'':[a.phone?'':'Telefon verilmedi',a.email?'':'E-posta verilmedi'].filter(Boolean).map(x=>`<small>${x}</small>`).join('')}</div><div class="bs"><button class="cp" data-acopy="${esc(k)}">Tümünü kopyala</button>${a.manual&&open?`<button data-aedit="${esc(k)}">Düzelt</button>`:''}${open?'':`<button data-aopen="${esc(k)}">Gizle</button>`}</div>`;
   }
   if(!open)return'';
   const amz=window.isAmz(o),shp=window.isShp(o);
@@ -651,7 +654,7 @@ function renderOrders(){
   const open=allEnr.filter(x=>x.st[0]==='prep'||x.st[0]==='late').length;$('#nOrdersBadge').textContent=open||'';
   if($('#vOrders').hidden)return; // liste yalnızca Siparişler açıkken çizilir
   const ql=oq.toLowerCase();
-  let list=enr.filter(({o,st})=>(ofilt==='all'||(ofilt==='risk'?!!riskOf(o):ofilt==='label'?!!labelOnly(o):ofilt==='prep'?(st[0]==='prep'||st[0]==='late'):st[0]===ofilt))&&(!ql||[o.receipt_id,o.buyer,o.city,o.country,(onotes[nid(o)]||{}).text||'',oaddr[nid(o)]?addrText(oaddr[nid(o)]):'',...(o.tracking||[]).flatMap(t=>[t.code,newNo(t)]),...(o.items||[]).map(i=>i.name+' '+i.sku)].join(' ').toLowerCase().includes(ql)));
+  let list=enr.filter(({o,st})=>(ofilt==='all'||(ofilt==='risk'?!!riskOf(o):ofilt==='label'?!!labelOnly(o):ofilt==='prep'?(st[0]==='prep'||st[0]==='late'):st[0]===ofilt))&&(!ql||[o.receipt_id,o.buyer,o.city,o.country,(onotes[nid(o)]||{}).text||'',oaddr[nid(o)]?addrText(nid(o),oaddr[nid(o)]):'',...(o.tracking||[]).flatMap(t=>[t.code,newNo(t)]),...(o.items||[]).map(i=>i.name+' '+i.sku)].join(' ').toLowerCase().includes(ql)));
   if(ofilt==='label'){list.sort((a,b)=>(labelOnly(b.o).days-labelOnly(a.o).days))}else if(ofilt==='risk'){const rv=o=>{const r=riskOf(o);return r?(r.lvl==='krit'?0:1):2};list.sort((a,b)=>(rv(a.o)-rv(b.o))||((a.o.shipped_at||a.o.created||0)-(b.o.shipped_at||b.o.created||0)))}else list.sort((a,b)=>(b.o.created||0)-(a.o.created||0)); // en yeni sipariş en üstte
   const bySku=Object.fromEntries(items.map(p=>[p.sku,p]));
   const ae=document.activeElement,pf=ae&&ae.matches&&ae.matches('#olist input[data-amt]')?{k:ae.dataset.amt,v:ae.value,s:ae.selectionStart}:null; // fiyat yazılırken yenilenirse yazılan kaybolmasın
@@ -715,7 +718,7 @@ $('#olist').addEventListener('click',async e=>{const b=e.target.closest('button[
 $('#olist').addEventListener('input',e=>{if(e.target.matches('.oad textarea'))addrDraft=e.target.value});
 $('#olist').addEventListener('click',async e=>{
   const b=e.target.closest('.oad button');if(!b)return;const d=b.dataset;
-  if(d.acopy){const x=addrText(oaddr[d.acopy]);try{await navigator.clipboard.writeText(x);toast('Adres kopyalandı')}catch(_){toast('Kopyalanamadı, adresi seçip kopyala')}return}
+  if(d.acopy){const x=addrText(d.acopy,oaddr[d.acopy]);try{await navigator.clipboard.writeText(x);toast('Adres ve iletişim bilgisi kopyalandı')}catch(_){toast('Kopyalanamadı, adresi seçip kopyala')}return}
   if(d.aopen){addrOpen.has(d.aopen)?addrOpen.delete(d.aopen):addrOpen.add(d.aopen);renderOrders();return}
   if(d.aedit){addrEdit=d.aedit;addrDraft=(oaddr[d.aedit]||{}).text||'';renderOrders();const i=document.querySelector('.oad textarea');if(i)i.focus();return}
   if(d.acancel){addrEdit=null;addrDraft='';renderOrders();return}
@@ -843,7 +846,7 @@ addEventListener('hashchange',route);route();applyLang();
 </script>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 <style>@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:8px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mute)}.stack td:empty{display:none}}</style>
-<script src="/auth.js?v=22"></script>
+<script src="/auth.js?v=23"></script>
 <script>
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 // Yeni sürüm denetimi: açılışta, uygulamaya dönünce ve 10 dakikada bir. Yazı yazılmıyorsa kendiliğinden yenilenir.
