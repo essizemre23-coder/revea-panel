@@ -44,39 +44,50 @@ async function shopify(o: any) {
   if (!j.data?.order) throw new Error("Shopify " + JSON.stringify(j.errors || "").slice(0, 120));
   return { name: s(a?.name), l1: s(a?.address1), l2: [s(a?.address2), s(a?.company)].filter(Boolean).join(", "), city: s(a?.city), state: s(a?.province), zip: s(a?.zip), cc: s(a?.countryCodeV2), phone: s(a?.phone) || s(od.phone), email: s(od.email), note: s(od.note).slice(0, 500) };
 }
-let lwa = "";
+let lwa = "", amzNote = ""; // amzNote: Amazon açık adresi vermediyse sebebi (kişisel bilgi içermez)
 async function amazon(o: any) {
   if (!lwa) {
     const r = await fetch("https://api.amazon.com/auth/o2/token", { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ grant_type: "refresh_token", refresh_token: env("AMZ_REFRESH_TOKEN"), client_id: env("AMZ_LWA_CLIENT_ID"), client_secret: env("AMZ_LWA_CLIENT_SECRET") }) });
     if (!r.ok) throw new Error("Amazon yetki " + r.status);
     lwa = (await r.json()).access_token;
   }
-  const path = `/orders/v0/orders/${o.receipt_id}/address`;
-  const rd = await fetch(AMZ + "/tokens/2021-03-01/restrictedDataToken", { method: "POST", headers: { "x-amz-access-token": lwa, "content-type": "application/json" }, body: JSON.stringify({ restrictedResources: [{ method: "GET", path }] }) });
-  const tok = rd.ok ? (await rd.json()).restrictedDataToken : lwa;
-  const r = await fetch(AMZ + path, { headers: { "x-amz-access-token": tok } });
-  if (!r.ok) throw new Error("Amazon " + r.status);
-  const a = (await r.json()).payload?.ShippingAddress || {}; // "Direct-to-Consumer Shipping" rolü yoksa yalnızca şehir/eyalet gelir
-  return { name: s(a.Name), l1: s(a.AddressLine1), l2: [s(a.AddressLine2), s(a.AddressLine3)].filter(Boolean).join(", "), city: s(a.City), state: s(a.StateOrRegion), zip: s(a.PostalCode), cc: s(a.CountryCode), phone: s(a.Phone), email: "", note: "" };
+  // Yeni sipariş API'si: ad, açık adres, telefon ve e-posta tek istekte gelir; ayrı kısıtlı anahtar (RDT) gerekmez.
+  // Hepsi "Direct-to-Consumer Shipping (Restricted)" rolüne bağlıdır; rol yoksa yalnızca şehir/ülke gelir ya da istek reddedilir.
+  const h = { headers: { "x-amz-access-token": lwa } };
+  const r = await fetch(`${AMZ}/orders/2026-01-01/orders/${o.receipt_id}?includedData=BUYER,RECIPIENT`, h);
+  if (r.status === 429) throw new Error("Amazon 429");
+  const j = await r.json().catch(() => ({})), od = j.order || j.payload?.order || j, a = od.recipient?.deliveryAddress || {};
+  if (r.ok && (a.addressLine1 || a.city)) {
+    amzNote = a.addressLine1 ? "" : "açık adres verilmedi (rol yok)";
+    return { name: s(a.name), l1: s(a.addressLine1), l2: [a.addressLine2, a.addressLine3, a.companyName].map(s).filter(Boolean).join(", "), city: s(a.city), state: s(a.stateOrRegion), zip: s(a.postalCode), cc: s(a.countryCode), phone: s(a.phone), email: s(od.buyer?.buyerEmail), note: "" };
+  }
+  amzNote = r.ok ? "adres alanı boş" : `yeni API ${r.status} ${s(j.errors?.[0]?.code)} ${s(j.errors?.[0]?.message)}`.slice(0, 160);
+  // Reddedilirse en azından şehir/eyalet
+  const v0 = await fetch(`${AMZ}/orders/v0/orders/${o.receipt_id}/address`, h);
+  if (!v0.ok) throw new Error(`Amazon ${v0.status}; ${amzNote}`);
+  const b = (await v0.json()).payload?.ShippingAddress || {};
+  return { name: s(b.Name), l1: s(b.AddressLine1), l2: [s(b.AddressLine2), s(b.AddressLine3)].filter(Boolean).join(", "), city: s(b.City), state: s(b.StateOrRegion), zip: s(b.PostalCode), cc: s(b.CountryCode), phone: s(b.Phone), email: "", note: "" };
 }
 
 Deno.serve(async (req) => {
   if (!SETUP_KEY || req.headers.get("x-revea-cron") !== SETUP_KEY) return new Response("forbidden", { status: 403 });
-  lwa = ""; // sıcak kalan örnekte süresi dolmuş anahtar kullanılmasın
-  const rep = { full: 0, partial: 0, deleted: 0, errors: [] as string[] };
+  lwa = ""; amzNote = ""; // sıcak kalan örnekte süresi dolmuş anahtar kullanılmasın
+  const rep = { full: 0, partial: 0, deleted: 0, errors: [] as string[], amazon: "" };
   try {
     const orders = await rows("orders"), have = new Map((await rows("oaddr")).map((r: any) => [r.path, r]));
     const nowS = Date.now() / 1000, byKey = new Map(orders.map((r: any) => ["oaddr/" + r.path.slice(7), r.data]));
-    let done = 0;
+    let done = 0, busy = false; // busy: Amazon hız sınırı, kalanlar sonraki çalışmada
     for (const [path, o] of byKey) {
       if (o.refunded || o.closed || o.status === "Pending" || /refund|cancel/i.test(o.status || "")) continue;
-      // Kargolananlar: son 30 gün, bir kez. Amazon kargolanan siparişte açık adres vermez.
-      if (o.is_shipped && (o.channel === "amazon" || (o.shipped_at || 0) < nowS - KEEP + 86400)) continue;
+      // Kargolananlar: son 30 gün, bir kez (Amazon: adres ve e-posta tamamlanana kadar RETRY aralığıyla).
+      if (o.is_shipped && (o.shipped_at || 0) < nowS - KEEP + 86400) continue;
       const cur: any = have.get(path), c = cur?.data;
       if (c?.manual) continue;
-      if (o.is_shipped && c?.v === V) continue;
-      if (c && c.v === V && c.src_updated === (o.updated || 0) && (c.full || Date.now() - c.ts < RETRY)) continue;
-      if (c && c.v === V && !c.full && Date.now() - c.ts < 600000) continue;
+      const amz = o.channel === "amazon", ok = c?.full && (!amz || c.email);
+      if (amz && busy) continue;
+      if (o.is_shipped && c?.v === V && (!amz || ok)) continue;
+      if (c && c.v === V && c.src_updated === (o.updated || 0) && (ok || Date.now() - c.ts < RETRY)) continue;
+      if (c && c.v === V && !ok && Date.now() - c.ts < 600000) continue;
       if (++done > MAX) break; // kalanlar bir sonraki çalışmada
       try {
         const ch = o.channel || "etsy";
@@ -84,7 +95,7 @@ Deno.serve(async (req) => {
         const full = !!(a.name && a.l1 && a.city);
         // Eldeki tam adresi eksikle değiştirme
         const keep = c?.full && !full;
-        const data = { ...(keep ? c : { ...a, phone: a.phone || c?.phone || "", email: a.email || c?.email || "", full }), v: V, // elle eklenen telefon/e-posta korunur
+        const data = { ...(keep ? { ...c, phone: c.phone || a.phone, email: c.email || a.email } : { ...a, phone: a.phone || c?.phone || "", email: a.email || c?.email || "", full }), v: V, // elle eklenen telefon/e-posta korunur
           channel: ch, order: path.slice(6), src_updated: o.updated || 0, ts: Date.now() };
         // Araya elle kayıt girdiyse üzerine yazma
         const { error } = cur
@@ -92,7 +103,7 @@ Deno.serve(async (req) => {
           : await sb.from("docs").insert({ path, collection: "oaddr", data });
         if (error && error.code !== "23505") throw error;
         full ? rep.full++ : rep.partial++;
-      } catch (e) { rep.errors.push(path.slice(6) + ": " + String((e as Error).message || e).slice(0, 120)); }
+      } catch (e) { if (/Amazon 429/.test(String(e))) busy = true; rep.errors.push(path.slice(6) + ": " + String((e as Error).message || e).slice(0, 120)); }
       await new Promise((r) => setTimeout(r, 250));
     }
     for (const path of have.keys()) {
@@ -102,6 +113,7 @@ Deno.serve(async (req) => {
       const { error } = await sb.from("docs").delete().eq("path", path);
       if (!error) rep.deleted++;
     }
+    rep.amazon = amzNote;
     return Response.json({ ok: true, ...rep });
   } catch (e) { return Response.json({ ok: false, error: String((e as Error).message || e), ...rep }, { status: 500 }); }
 });
